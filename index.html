@@ -267,6 +267,9 @@ body{font-size:16px;letter-spacing:-.005em}
 .tabbar .addb svg{width:24px;height:24px;stroke-width:2.2}
 .dot{width:8px;height:8px;flex:0 0 8px;margin:0 12px}
 .sh{background:var(--bg)}
+.pstar{border:0;background:none;font-size:20px;color:var(--sep);cursor:pointer;padding:0 4px;flex:0 0 auto}
+.pstar.on{color:#d9a400}
+.ownr .sw{flex:0 0 51px}
 .gbtn{display:flex;justify-content:center;min-height:46px;margin-top:14px}
 </style>
 </head>
@@ -406,14 +409,14 @@ function rBeni(){
   const tot=exps().filter(e=>!e.quick&&!isIn(e)).reduce((s,e)=>s+annual(e),0);
   h+=`<div class="hero"><div class="lb">Costo annuo stimato</div><div class="big" style="margin-bottom:0">${eur(tot)}</div></div>`;
   A.forEach(a=>{const L=exps().filter(e=>e.assetId===a.id&&!e.quick&&!isIn(e));
-    h+=`<div class="hd">${esc(TIPI[a.tipo]||"Bene")}</div><div class="gl">${row({icon:TICON[a.tipo]||"tag",color:"var(--blue)",t1:`<b>${esc(a.nome)}</b>`,t2:esc([nm(a.intestatario),L.length+" spese",eur(L.reduce((s,e)=>s+annual(e),0))+"/anno"].filter(Boolean).join(" · ")),a:`asset:${a.id}`})}${L.map(e=>row({icon:CICON[e.cat]||"tag",color:catC(e.cat),t1:esc(e.nome),t2:esc(FREQ[e.freq]+(e.rate?" · "+e.rate+" rate":"")),right:`<span class="am" style="color:var(--mut);font-weight:400">${eur(predAmt(e))}</span>`,a:`edit:${e.id}`})).join("")}<button class="it add" data-a="newexp:${esc(a.id)}"><span class="ic" style="background:none;color:var(--blue)">${ico("plus")}</span><span class="tx">Aggiungi spesa</span></button></div>`});
+    h+=`<div class="hd">${esc(TIPI[a.tipo]||"Bene")}</div><div class="gl">${row({icon:TICON[a.tipo]||"tag",color:"var(--blue)",t1:`<b>${esc(a.nome)}</b>`,t2:esc([ownersLabel(a),L.length+" spese",eur(L.reduce((s,e)=>s+annual(e),0))+"/anno"].filter(Boolean).join(" · ")),a:`asset:${a.id}`})}${L.map(e=>row({icon:CICON[e.cat]||"tag",color:catC(e.cat),t1:esc(e.nome),t2:esc(FREQ[e.freq]+(e.rate?" · "+e.rate+" rate":"")),right:`<span class="am" style="color:var(--mut);font-weight:400">${eur(predAmt(e))}</span>`,a:`edit:${e.id}`})).join("")}<button class="it add" data-a="newexp:${esc(a.id)}"><span class="ic" style="background:none;color:var(--blue)">${ico("plus")}</span><span class="tx">Aggiungi spesa</span></button></div>`});
   if(loose.length)h+=`<div class="hd">Spese senza bene</div><div class="gl">${loose.map(e=>row({icon:CICON[e.cat]||"tag",color:catC(e.cat),t1:esc(e.nome),t2:esc(FREQ[e.freq]),right:`<span class="am" style="color:var(--mut);font-weight:400">${eur(predAmt(e))}</span>`,a:`edit:${e.id}`})).join("")}</div>`;
   $("#app").innerHTML=h;
 }
 function openAssetView(id){
   const a=items[id];if(!a)return;const L=exps().filter(e=>e.assetId===id&&!e.quick&&!isIn(e));
   sheet(`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b></b><button class="tb r" data-a="editasset:${esc(id)}">Modifica</button></div>
-  <div class="dh"><div class="ic" style="background:var(--blue)">${ico(TICON[a.tipo]||"tag")}</div><h2>${esc(a.nome)}</h2><p class="ft" style="margin:4px 0 0">${esc([TIPI[a.tipo],nm(a.intestatario)?"intestato a "+nm(a.intestatario):""].filter(Boolean).join(" · "))}</p></div>
+  <div class="dh"><div class="ic" style="background:var(--blue)">${ico(TICON[a.tipo]||"tag")}</div><h2>${esc(a.nome)}</h2><p class="ft" style="margin:4px 0 0">${esc([TIPI[a.tipo],ownersLabel(a)?"intestato a "+ownersLabel(a):""].filter(Boolean).join(" · "))}</p></div>
   ${assetExtra(a)}${(a.campi||[]).filter(c=>c.v).length?`<div class="hd">Altri dati</div><div class="gl noic">${a.campi.filter(c=>c.v).map(c=>`<div class="fr"><span>${esc(c.l)}</span><span class="val" style="margin-left:auto">${esc(c.t==="d"&&isD(c.v)?fd(c.v):c.v)}</span></div>`).join("")}</div>`:""}
   <div class="hd">Spese · ${eur(L.reduce((s,e)=>s+annual(e),0))} l'anno</div><div class="gl">${L.map(e=>{const n=occs(e,T,ahead)[0];return row({icon:CICON[e.cat]||"tag",color:catC(e.cat),t1:esc(e.nome),t2:esc(FREQ[e.freq]+(n?" · prossima "+fds(n.d):"")),right:`<span class="am" style="font-weight:400;color:var(--mut)">${eur(predAmt(e))}</span>`,a:`edit:${e.id}`})}).join("")}<button class="it add" data-a="newexp:${esc(id)}"><span class="ic" style="background:none;color:var(--blue)">${ico("plus")}</span><span class="tx">Aggiungi spesa</span></button></div>
   ${a.note?`<div class="hd">Note</div><div class="gl"><div class="fr" style="padding-block:12px;white-space:pre-wrap">${esc(a.note)}</div></div>`:""}`);
@@ -424,9 +427,9 @@ function rAnag(){
   const P=people(),E=enti(),A=assets();const cnt=(k,id)=>exps().filter(e=>e[k]===id).length;
   const addRow=(a,l)=>`<button class="it add" data-a="${a}"><span class="ic" style="background:none;color:var(--blue)">${ico("plus")}</span><span class="tx">${l}</span></button>`;
   $("#app").innerHTML=top("Anagrafiche")+
-  `<div class="hd">Chi paga</div><div class="gl">${P.map(p=>row({icon:"person",color:"#34c759",t1:esc(p.nome),t2:esc([p.ruolo,cnt("payerId",p.id)+" spese",p.metodo].filter(Boolean).join(" · ")),a:`editperson:${p.id}`})).join("")}${addRow("newperson","Aggiungi persona o società")}</div>
+  `<div class="hd">Chi paga</div><div class="gl">${P.map(p=>row({icon:"person",color:"#34c759",t1:esc(p.nome)+(p.uid&&p.uid===selfId?" (tu)":""),t2:esc([p.ruolo,cnt("payerId",p.id)+" spese",payMethods(p).length?payMethods(p).length+(payMethods(p).length===1?" metodo":" metodi"):""].filter(Boolean).join(" · ")),a:`editperson:${p.id}`})).join("")}${addRow("newperson","Aggiungi persona o società")}</div>
   <div class="hd">Enti e beneficiari</div><div class="gl">${E.map(x=>row({icon:"bank",color:"#5856d6",t1:esc(x.nome),t2:esc([x.tipo,cnt("enteId",x.id)+" spese",x.codice].filter(Boolean).join(" · ")),a:`editente:${x.id}`})).join("")}${addRow("catalog","Cerca negli elenchi pubblici")}${addRow("newente","Aggiungi ente a mano")}</div>
-  <div class="hd">Beni</div><div class="gl">${A.map(a=>row({icon:TICON[a.tipo]||"tag",color:"var(--blue)",t1:esc(a.nome),t2:esc([TIPI[a.tipo],nm(a.intestatario)].filter(Boolean).join(" · ")),a:`editasset:${a.id}`})).join("")}${addRow("newasset","Aggiungi bene")}</div>
+  <div class="hd">Beni</div><div class="gl">${A.map(a=>row({icon:TICON[a.tipo]||"tag",color:"var(--blue)",t1:esc(a.nome),t2:esc([TIPI[a.tipo],ownersLabel(a)].filter(Boolean).join(" · ")),a:`editasset:${a.id}`})).join("")}${addRow("newasset","Aggiungi bene")}</div>
   <div class="hd">Liste</div><div class="gl">${row({icon:"tag",color:"#ff9500",t1:"Categorie",right:`<span class="val">${Object.keys(CATS).length}</span>`,a:"list:cats"})}${row({icon:"bank",color:"#30b0c7",t1:"Metodi di pagamento",right:`<span class="val">${METODI.length}</span>`,a:"list:metodi"})}${row({icon:"house",color:"#8e8e93",t1:"Tipi di bene",right:`<span class="val">${Object.keys(TIPI).length}</span>`,a:"list:tipi"})}</div>
   <p class="ft">Ogni scheda accetta campi personalizzati. I campi di tipo data diventano promemoria.</p>`;
 }
@@ -558,7 +561,7 @@ function firstFrom(md){for(let y=today.getFullYear();y<=today.getFullYear()+1;y+
 function openExp(id,pre,assetId,after){
   if(id&&items[id]?._ro){toast("Voce personale di un familiare: solo lettura");return}
   if(id&&isIn(items[id])){openQuick("in",id);return}
-  const e=id?{...items[id],...(pre||{})}:{dir:"out",nome:"",importo:"",cat:pre?.dir==="in"?"stip":"altro",assetId:assetId||"",payerId:items[assetId]?.intestatario||"",enteId:"",metodo:"",freq:12,dateFisse:[],start:T,rate:"",fine:"",preavviso:7,variabile:false,note:"",campi:[],...pre};
+  const e=id?{...items[id],...(pre||{})}:{dir:"out",nome:"",importo:"",cat:pre?.dir==="in"?"stip":"altro",assetId:assetId||"",payerId:items[assetId]?.intestatario||myPersonId(),enteId:"",metodo:"",freq:12,dateFisse:[],start:T,rate:"",fine:"",preavviso:7,variabile:false,note:"",campi:[],...pre};
   const dup=!id&&e.nome?exps().find(x=>String(x.nome).toLowerCase()===e.nome.toLowerCase()&&(x.assetId||"")===(e.assetId||"")):null;
   const IN=isIn(e),CC=IN?INCATS:CATS;if(!CC[e.cat])e.cat=IN?"stip":"altro";
   sheet(`<form id="ef">${head(id?(IN?"Modifica entrata":"Modifica spesa"):(IN?"Nuova entrata":"Nuova spesa"))}
@@ -568,7 +571,7 @@ function openExp(id,pre,assetId,after){
   <p class="ft">Con importo variabile, la previsione usa la media degli ultimi pagamenti.</p>
   <div class="hd">Quando</div><div class="gl">${fr("Ripetizione",`<select id="e_freq">${opts(Object.entries(FREQ),String(e.freq))}</select>`)}<label class="fr" id="mdrow" ${+e.freq===-1?"":"hidden"}><span>Giorni</span><input id="e_md" placeholder="16/06, 16/12" value="${esc(showMD(e.dateFisse))}"></label>${fr("Prima scadenza",`<input id="e_start" type="date" required value="${esc(e.start)}">`)}${fr("Numero di rate",`<input id="e_rate" type="number" min="1" inputmode="numeric" placeholder="Senza fine" value="${esc(e.rate||"")}">`)}${fr("Finisce il",`<input id="e_fine" type="date" value="${esc(e.fine||"")}">`)}${fr("Avvisami",`<select id="e_pre">${opts([[0,"Il giorno stesso"],[1,"1 giorno prima"],[3,"3 giorni prima"],[7,"1 settimana prima"],[14,"2 settimane prima"],[30,"1 mese prima"]],[0,1,3,7,14,30].includes(+e.preavviso)?+e.preavviso:7)}</select>`)}</div>
   ${Object.keys(e.spost||{}).length?`<p class="ft">Spostate: ${Object.entries(e.spost).map(([a,b])=>esc(fds(a))+" → "+esc(fds(b))).join(", ")}</p>`:""}
-  <div class="hd">Chi e a chi</div><div class="gl">${fr("Bene",`<select id="e_bene">${opts(assets().map(a=>[a.id,a.nome]),e.assetId,"Nessuno")}</select>`)}${fr(IN?"Chi incassa":"Chi paga",`<select id="e_pay">${pOpts(e.payerId)}</select>`)}${fr(IN?"Da chi":"A chi",`<select id="e_ente">${opts(enti().map(x=>[x.id,x.nome]),e.enteId,"Nessuno")}</select>`)}${fr("Metodo",`<select id="e_met">${mOpts(e.metodo)}</select>`)}</div>
+  <div class="hd">Chi e a chi</div><div class="gl">${fr("Bene",`<select id="e_bene">${opts(assets().map(a=>[a.id,a.nome]),e.assetId,"Nessuno")}</select>`)}${fr(IN?"Chi incassa":"Chi paga",`<select id="e_pay">${pOpts(e.payerId)}</select>`)}${fr(IN?"Da chi":"A chi",`<select id="e_ente">${opts(enti().map(x=>[x.id,x.nome]),e.enteId,"Nessuno")}</select>`)}${fr("Metodo",`<select id="e_met">${methodOpts(e.payerId,e.metodo)}</select>`)}</div>
   <p class="ft">Persone ed enti si aggiungono in Anagrafiche.</p>
   ${mutuoForm(e)}${pagaForm(e)}
   ${cfH(e.campi)}
@@ -576,7 +579,7 @@ function openExp(id,pre,assetId,after){
   ${id?dangerBtn("e_del","Elimina spesa"):""}</form>`);
   onClose=null;
   let spT=!!e.sp;$("#e_sp").onchange=()=>spT=true;const reSp=()=>{if(!spT)$("#e_sp").value=defSpace({kind:"exp",dir:IN?"in":"out",cat:$("#e_cat").value,assetId:$("#e_bene").value})};$("#e_cat").addEventListener("change",reSp);$("#e_bene").addEventListener("change",reSp);
-  cfBind(()=>[["N. polizza / contratto","t"],["Codice identificativo","t"],["Scadenza contratto","d"]]);mutuoBind();bindIBAN($("#pg_iban"),$("#pg_ibv"));
+  cfBind(()=>[["N. polizza / contratto","t"],["Codice identificativo","t"],["Scadenza contratto","d"]]);mutuoBind();bindMethod("#e_pay","#e_met");bindIBAN($("#pg_iban"),$("#pg_ibv"));
   sh.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{if(IN){const q=IN_PRESETS[+b.dataset.p];openExp(null,{dir:"in",nome:q[0],cat:q[1],freq:q[2],dateFisse:q[3]||[],start:q[3]?firstFrom(q[3]):T,payerId:$("#e_pay").value},$("#e_bene").value,after);return}const p=PRESETS[+b.dataset.p];openExp(null,{nome:p[0],cat:CATS[p[1]]?p[1]:"altro",importo:p[2]||"",freq:p[3],dateFisse:p[4]||[],start:p[4]?firstFrom(p[4]):T,variabile:!!p[5],payerId:$("#e_pay").value,metodo:p[6]&&METODI.includes(p[6])?p[6]:"",note:p[7]||"",enteId:/^(IMU|TARI)$/.test(p[0])?(items[$("#e_bene").value]?.comuneEnte||""):"",...(p[0]==="Bollo auto"&&items[$("#e_bene").value]?.veicolo?vehPreset(items[$("#e_bene").value]).bollo:{})},$("#e_bene").value,after)});
   $("#e_freq").onchange=ev=>{$("#mdrow").hidden=ev.target.value!=="-1"};
   $("#e_md").onchange=ev=>{const md=parseMD(ev.target.value);if(md.length&&!id)$("#e_start").value=firstFrom(md)};
@@ -588,10 +591,10 @@ function openExp(id,pre,assetId,after){
 }
 function openAsset(id,draft){if(id&&items[id]?._ro){toast("Bene personale di un familiare: solo lettura");return}
   const a={...(id?items[id]:{nome:"",tipo:Object.keys(TIPI)[0],intestatario:"",note:"",campi:[]}),...(draft||{})};const isV=a.tipo==="veicolo",isI=a.tipo==="immobile";
-  sheet(`<form id="af">${head(id?"Modifica bene":"Nuovo bene")}<div class="hd">Bene</div><div class="gl">${fr("Nome",`<input id="a_nome" ${isV?"":"required"} placeholder="${isV?"Es. Panda di Marco":isI?"Es. Casa al mare":"Es. Studio"}" value="${esc(a.nome)}">`)}${fr("Tipo",`<select id="a_tipo">${opts(Object.entries(TIPI),a.tipo)}</select>`)}${fr("Intestato a",`<select id="a_int">${pOpts(a.intestatario)}</select>`)}${spaceRow({...a,kind:"asset"},"a")}</div>${isV?vehForm(a.veicolo||{}):""}${isI?immForm(a.immobile||{}):""}${cfH(a.campi)}<div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="a_note">${esc(a.note)}</textarea></label></div>${id?dangerBtn("a_del","Elimina bene"):""}</form>`);
+  sheet(`<form id="af">${head(id?"Modifica bene":"Nuovo bene")}<div class="hd">Bene</div><div class="gl">${fr("Nome",`<input id="a_nome" ${isV?"":"required"} placeholder="${isV?"Es. Panda di Marco":isI?"Es. Casa al mare":"Es. Studio"}" value="${esc(a.nome)}">`)}${fr("Tipo",`<select id="a_tipo">${opts(Object.entries(TIPI),a.tipo)}</select>`)}${spaceRow({...a,kind:"asset"},"a")}</div>${ownersForm(a)}${isV?vehForm(a.veicolo||{}):""}${isI?immForm(a.immobile||{}):""}${cfH(a.campi)}<div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="a_note">${esc(a.note)}</textarea></label></div>${id?dangerBtn("a_del","Elimina bene"):""}</form>`);
   cfBind(()=>SUGG[$("#a_tipo").value]||[["Numero / codice","t"],["Scadenza","d"]]);
-  if(isV)vehBind();if(isI)immBind(a.immobile||{});
-  const collect=()=>({sp:$("#a_sp").value,nome:$("#a_nome").value.trim(),tipo:$("#a_tipo").value,intestatario:$("#a_int").value,campi:cfRead(),note:$("#a_note").value,...(isV?{veicolo:vehRead()}:{}),...(isI?{immobile:immRead()}:{})});
+  if(isV)vehBind();if(isI)immBind(a.immobile||{});ownersBind();
+  const collect=()=>({sp:$("#a_sp").value,nome:$("#a_nome").value.trim(),tipo:$("#a_tipo").value,intestatari:ownersRead(),intestatario:ownersRead()[0]?.id||"",campi:cfRead(),note:$("#a_note").value,...(isV?{veicolo:vehRead()}:{}),...(isI?{immobile:immRead()}:{})});
   $("#a_tipo").onchange=()=>{const y=sh.scrollTop;openAsset(id,collect());sh.scrollTop=y};
   if(id)confirmDel($("#a_del"),()=>del(id),"Tocca di nuovo: le spese restano, senza bene");
   $("#af").onsubmit=ev=>{ev.preventDefault();const o={...(id?items[id]:{id:uid(),kind:"asset"}),...collect()};
@@ -600,13 +603,15 @@ function openAsset(id,draft){if(id&&items[id]?._ro){toast("Bene personale di un 
     put(o);close();toast("Bene salvato")};
 }
 function openPerson(id){
-  const p=id?items[id]:{nome:"",ruolo:"",cf:"",metodo:"",conto:"",note:"",campi:[]};
-  sheet(`<form id="pf">${head(id?"Modifica":"Nuova persona")}<div class="hd">Anagrafica</div><div class="gl">${fr("Nome",`<input id="p_n" required placeholder="Nome o ragione sociale" value="${esc(p.nome)}">`)}${fr("Ruolo",`<input id="p_r" placeholder="Es. coniuge, mia società" value="${esc(p.ruolo)}">`)}${fr("Cod. fiscale / P.IVA",`<input id="p_cf" autocapitalize="characters" value="${esc(p.cf)}">`)}</div><div class="vd" id="p_cfv"></div>
-  <div class="hd">Come paga</div><div class="gl">${fr("Metodo",`<select id="p_m">${mOpts(p.metodo)}</select>`)}${fr("Conto o carta",`<input id="p_c" placeholder="Es. Conto …1234" value="${esc(p.conto)}">`)}</div>
-  ${cfH(p.campi)}<div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="p_no">${esc(p.note)}</textarea></label></div>${id?dangerBtn("p_del","Elimina persona"):""}</form>`);
-  cfBind(()=>SUGG.persona.concat([["Telefono","t"],["Email","t"]]));bindCF($("#p_cf"),$("#p_cfv"));
-  if(id)confirmDel($("#p_del"),()=>del(id));
-  $("#pf").onsubmit=ev=>{ev.preventDefault();put({...(id?items[id]:{id:uid(),kind:"person"}),nome:$("#p_n").value.trim(),ruolo:$("#p_r").value.trim(),cf:$("#p_cf").value.trim(),metodo:$("#p_m").value,conto:$("#p_c").value.trim(),campi:cfRead(),note:$("#p_no").value});close();toast("Salvato")};
+  const p=id?items[id]:{nome:"",ruolo:"",cf:"",email:"",tel:"",metodi:[],note:"",campi:[]};const me=!!p.uid&&p.uid===selfId;
+  sheet(`<form id="pf">${head(id?(me?"La mia scheda":"Modifica"):"Nuova persona")}${p.avatar?`<div class="dh" style="padding-bottom:0"><img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" style="width:64px;height:64px;border-radius:50%"></div>`:""}
+  <div class="hd">Anagrafica</div><div class="gl">${fr("Nome",`<input id="p_n" required placeholder="Nome o ragione sociale" value="${esc(p.nome)}">`)}${fr("Ruolo",`<input id="p_r" placeholder="Es. coniuge, figlio, mia società" value="${esc(p.ruolo)}">`)}${fr("Cod. fiscale / P.IVA",`<input id="p_cf" autocapitalize="characters" value="${esc(p.cf)}">`)}${fr("Email",`<input id="p_e" type="email" value="${esc(p.email||"")}">`)}${fr("Telefono",`<input id="p_t" type="tel" value="${esc(p.tel||"")}">`)}</div><div class="vd" id="p_cfv"></div>
+  ${me?`<p class="ft">Collegata al tuo account. Google fornisce solo nome, email e foto: codice fiscale e il resto li aggiungi tu, una volta sola.</p>`:""}
+  ${methodsForm(p)}
+  ${cfH(p.campi)}<div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="p_no">${esc(p.note)}</textarea></label></div>${id&&!me?dangerBtn("p_del","Elimina persona"):""}</form>`);
+  cfBind(()=>SUGG.persona.concat([["Data di nascita","d"],["Indirizzo di residenza","t"]]));bindCF($("#p_cf"),$("#p_cfv"));methodsBind();
+  if(id&&!me)confirmDel($("#p_del"),()=>del(id));
+  $("#pf").onsubmit=ev=>{ev.preventDefault();const M=methodsRead().filter(m=>m.t||m.d);const pm=M.find(m=>m.pref)||M[0];put({...(id?items[id]:{id:uid(),kind:"person"}),nome:$("#p_n").value.trim(),ruolo:$("#p_r").value.trim(),cf:$("#p_cf").value.trim().toUpperCase(),email:$("#p_e").value.trim(),tel:$("#p_t").value.trim(),metodi:M,metodo:pm?.t||"",conto:pm?.d||"",campi:cfRead(),note:$("#p_no").value});close();toast("Salvato")};
 }
 function openEnte(id){
   const x=id?items[id]:{nome:"",tipo:"",codice:"",iban:"",tel:"",email:"",sito:"",note:"",campi:[]};
@@ -636,8 +641,8 @@ function openPay(id,k){
   const o=findOcc(id,k);if(!o)return;const e=o.e;const others=Object.entries(e.pag||{}).filter(([,p])=>p.d===T);
   sheet(`<form id="yf">${head(isIn(e)?"Incasso":"Pagamento","Conferma")}<div class="dh" style="padding-bottom:0"><h2>${esc(e.nome)}</h2><p class="ft" style="margin:4px 0 0">Scadenza ${esc(fd(o.d))}${nm(e.enteId)?" · a "+esc(nm(e.enteId)):""}</p></div>
   ${others.length?`<div class="warn">Oggi hai già registrato un pagamento per questa spesa (scadenza ${esc(fds(others[0][0]))}). Sicuro che non sia lo stesso?</div>`:""}
-  <div class="hd">Dettagli</div><div class="gl">${fr("Importo",`<input id="y_a" type="number" step="0.01" inputmode="decimal" value="${esc(predAmt(e))}">`)}${fr("Data",`<input id="y_d" type="date" value="${T}">`)}${fr(isIn(e)?"Incassata da":"Pagata da",`<select id="y_c">${pOpts(e.payerId)}</select>`)}${fr("Metodo",`<select id="y_m">${mOpts(e.metodo||items[e.payerId]?.metodo||"")}</select>`)}${fr("Riferimento",`<input id="y_n" placeholder="CRO, ricevuta…">`)}</div>${assetsCap?`<div class="hd">Ricevuta</div><div class="gl"><label class="fr" style="cursor:pointer"><span>Allega foto o PDF</span><span class="val" id="y_fn" style="margin-left:auto">Nessuna</span><input type="file" id="y_f" accept="image/*,application/pdf" hidden></label></div>`:""}</form>`);
-  const yf=$("#y_f");if(yf)yf.onchange=()=>{$("#y_fn").textContent=yf.files[0]?.name||"Nessuna"};
+  <div class="hd">Dettagli</div><div class="gl">${fr("Importo",`<input id="y_a" type="number" step="0.01" inputmode="decimal" value="${esc(predAmt(e))}">`)}${fr("Data",`<input id="y_d" type="date" value="${T}">`)}${fr(isIn(e)?"Incassata da":"Pagata da",`<select id="y_c">${pOpts(e.payerId)}</select>`)}${fr("Metodo",`<select id="y_m">${methodOpts(e.payerId,e.metodo||(prefMethod(items[e.payerId])?mLabel(prefMethod(items[e.payerId])):""))}</select>`)}${fr("Riferimento",`<input id="y_n" placeholder="CRO, ricevuta…">`)}</div>${assetsCap?`<div class="hd">Ricevuta</div><div class="gl"><label class="fr" style="cursor:pointer"><span>Allega foto o PDF</span><span class="val" id="y_fn" style="margin-left:auto">Nessuna</span><input type="file" id="y_f" accept="image/*,application/pdf" hidden></label></div>`:""}</form>`);
+  bindMethod("#y_c","#y_m");const yf=$("#y_f");if(yf)yf.onchange=()=>{$("#y_fn").textContent=yf.files[0]?.name||"Nessuna"};
   $("#yf").onsubmit=async ev=>{ev.preventDefault();const btn=sh.querySelector(".tb.r");if(btn)btn.disabled=true;const v={d:$("#y_d").value||T,a:+$("#y_a").value||0,chi:$("#y_c").value,met:$("#y_m").value,rif:$("#y_n").value.trim(),by:selfId||""};const f=yf?.files[0];
     if(await alreadyPaid(e.id,k)){close();return}
     const ric=f?await upload(f.type.startsWith("image/")?new File([await imgToBlob(f)],(f.name||"ricevuta").replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"}):f):null;
@@ -817,9 +822,9 @@ function openQuick(dir,id){const IN=dir==="in";const ex=id?items[id]:null;if(ex?
   const ks=IN?Object.keys(INCATS):Object.keys(CATS).filter(k=>k!=="altro").slice(0,15).concat("altro");const icon=k=>IN?INICON[k]||"wallet":CICON[k]||"tag";const lab=k=>IN?INSHORT[k]||catN(k):SHORT[k]||catN(k);
   sheet(`<form id="qf">${head(IN?(id?"Modifica entrata":"Registra entrata"):(id?"Modifica spesa":"Registra spesa"))}<input class="qa" id="q_a" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00 €" value="${ex?esc(p0.a??ex.importo):""}" ${IN?'style="color:var(--green)"':""}><p class="ft" style="text-align:center;margin-top:0">${IN?"Importo incassato":"Importo pagato"} in euro</p>
   <div class="hd">Categoria</div><div class="catg" id="q_c">${ks.map(k=>`<button type="button" data-c="${esc(k)}" class="${k===cat?"on":""}"><span class="ic" style="background:${catC(k)}">${ico(icon(k))}</span>${esc(lab(k))}</button>`).join("")}</div>
-  <div class="hd">Dettagli</div><div class="gl">${fr("Descrizione",`<input id="q_n" placeholder="${IN?"Es. Stipendio novembre":"Es. Supermercato"}" value="${esc(ex?.nome||"")}">`)}${fr("Data",`<input id="q_d" type="date" value="${esc(p0.d||ex?.start||T)}">`)}${fr(IN?"Incassata da":"Pagata da",`<select id="q_p">${pOpts(p0.chi||ex?.payerId||people()[0]?.id||"")}</select>`)}${fr(IN?"Conto o metodo":"Metodo",`<select id="q_m">${mOpts(p0.met||ex?.metodo||"")}</select>`)}${IN?"":fr("Bene",`<select id="q_b">${opts(assets().map(a=>[a.id,a.nome]),ex?.assetId||"","Nessuno")}</select>`)}${spaceRow({kind:"exp",dir:IN?"in":"out",cat,sp:ex?.sp,assetId:ex?.assetId},"q")}</div>
+  <div class="hd">Dettagli</div><div class="gl">${fr("Descrizione",`<input id="q_n" placeholder="${IN?"Es. Stipendio novembre":"Es. Supermercato"}" value="${esc(ex?.nome||"")}">`)}${fr("Data",`<input id="q_d" type="date" value="${esc(p0.d||ex?.start||T)}">`)}${fr(IN?"Incassata da":"Pagata da",`<select id="q_p">${pOpts(p0.chi||ex?.payerId||myPersonId()||people()[0]?.id||"")}</select>`)}${fr(IN?"Conto o metodo":"Metodo",`<select id="q_m">${methodOpts(p0.chi||ex?.payerId||myPersonId(),p0.met||ex?.metodo||(prefMethod(items[myPersonId()])?mLabel(prefMethod(items[myPersonId()])):""))}</select>`)}${IN?"":fr("Bene",`<select id="q_b">${opts(assets().map(a=>[a.id,a.nome]),ex?.assetId||"","Nessuno")}</select>`)}${spaceRow({kind:"exp",dir:IN?"in":"out",cat,sp:ex?.sp,assetId:ex?.assetId},"q")}</div>
   ${id?dangerBtn("q_del",IN?"Elimina entrata":"Elimina spesa"):""}</form>`);
-  let spT=!!ex?.sp,catT=!!ex;$("#q_sp").onchange=()=>spT=true;
+  bindMethod("#q_p","#q_m");let spT=!!ex?.sp,catT=!!ex;$("#q_sp").onchange=()=>spT=true;
   if(!IN)$("#q_n").addEventListener("input",()=>{if(catT)return;const g=guessCat($("#q_n").value.toLowerCase());if(g!=="altro"&&g!==cat){cat=g;$("#q_c").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.c===g));if(!spT)$("#q_sp").value=defSpace({kind:"exp",dir:"out",cat,assetId:$("#q_b")?.value||""})}});
   $("#q_c").onclick=ev=>{const b=ev.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;catT=true;$("#q_c").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));if(!spT)$("#q_sp").value=defSpace({kind:"exp",dir:IN?"in":"out",cat,assetId:$("#q_b")?.value||""})};
   if(id)confirmDel($("#q_del"),()=>del(id));
@@ -923,7 +928,7 @@ function scanReview(x,att,pv){
   const enteFor=()=>{if(!x.ente)return"";const t=String(x.ente).toLowerCase();const m=enti().find(en=>{const n=String(en.nome).toLowerCase();return n===t||n.includes(t)||t.includes(n)});if(m)return m.id;const ne=mkEnte(String(x.ente),"","");put(ne);return ne.id};
   $("#sc_new").onclick=()=>{const start=isD(x.scadenza)?x.scadenza:isD(x.data_pagamento)?x.data_pagamento:T;
     openExp(null,{nome:String(x.descrizione||x.ente||"Documento"),importo:amt||"",cat:CATS[x.cat]?x.cat:"altro",enteId:enteFor(),freq:[0,1,2,3,6,12].includes(+x.freq)?+x.freq:0,start,paga,allegati:att?[att]:[],note:String(x.note||""),pagInit:x.gia_pagato?{[start]:{...pay,a:amt}}:null})};
-  const q=$("#sc_q");if(q)q.onclick=()=>{const d=pay.d;put({id:uid(),kind:"exp",quick:true,nome:String(x.descrizione||x.ente||"Spesa"),importo:amt,cat:CATS[x.cat]?x.cat:"altro",assetId:"",payerId:people()[0]?.id||"",enteId:"",metodo:"",freq:0,dateFisse:[],start:d,rate:null,fine:"",preavviso:0,variabile:false,campi:[],note:String(x.note||""),allegati:att?[att]:[],pag:{[d]:{...pay,chi:people()[0]?.id||""}},spost:{}});close();toast("Spesa registrata con ricevuta")};
+  const q=$("#sc_q");if(q)q.onclick=()=>{const d=pay.d;put({id:uid(),kind:"exp",quick:true,nome:String(x.descrizione||x.ente||"Spesa"),importo:amt,cat:CATS[x.cat]?x.cat:"altro",assetId:"",payerId:myPersonId()||people()[0]?.id||"",enteId:"",metodo:"",freq:0,dateFisse:[],start:d,rate:null,fine:"",preavviso:0,variabile:false,campi:[],note:String(x.note||""),allegati:att?[att]:[],pag:{[d]:{...pay,chi:myPersonId()||people()[0]?.id||""}},spost:{}});close();toast("Spesa registrata con ricevuta")};
 }
 /* ---------- summary + Gmail ---------- */
 function summary(){const O=allOccs();const late=O.filter(o=>status(o)==="late");const w=iso(new Date(+today+7*864e5)),m=iso(new Date(+today+30*864e5));
@@ -1017,6 +1022,59 @@ function rMov(){
   h+=L.length?Object.entries(g).map(([k,a])=>`<div class="hd">${esc(k)}<span>${segM==="in"?"+":""}${eur(a.reduce((t,x)=>t+(+x.p.a||0),0))}</span></div><div class="gl">${a.map(segM==="in"?incRow:payRow).join("")}</div>`).join(""):`<div class="note2">${segM==="in"?"Nessuna entrata registrata. Registrale quando arrivano: con il collegamento alla banca compariranno da sole.":"Nessun pagamento registrato."}</div><button class="pbtn sec" data-a="${segM==="in"?"quickin":"quick"}">${segM==="in"?"Registra un'entrata":"Registra una spesa"}</button>`;
   h+=`<button class="pbtn sec" data-a="yoy" style="margin-top:18px">Confronto con l'anno scorso</button>`;
   $("#app").innerHTML=h}
+/* ---------- v9: payment methods, co-owners, my profile ---------- */
+const payMethods=p=>p?(Array.isArray(p.metodi)&&p.metodi.length?p.metodi:(p.metodo||p.conto?[{t:p.metodo||"",d:p.conto||"",pref:true}]:[])):[];
+const mLabel=m=>[m.t,m.d].filter(Boolean).join(" · ");
+const prefMethod=p=>{const L=payMethods(p);return L.find(m=>m.pref)||L[0]||null};
+function methodOpts(pid,sel){const L=payMethods(items[pid]);const own=L.map(mLabel).filter(Boolean);const rest=METODI.filter(m=>!own.includes(m));const all=[...own,...rest];const extra=sel&&!all.includes(sel)?[sel]:[];
+  return`<option value="">Nessuno</option>${own.length?`<optgroup label="Di ${esc(nm(pid)||"questa persona")}">${own.map(v=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(v)}</option>`).join("")}</optgroup>`:""}<optgroup label="Altri">${[...rest,...extra].map(v=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(v)}</option>`).join("")}</optgroup>`}
+function bindMethod(payerSel,metSel){const P=$(payerSel),M=$(metSel);if(!P||!M)return;P.addEventListener("change",()=>{const pm=prefMethod(items[P.value]);M.innerHTML=methodOpts(P.value,pm?mLabel(pm):M.value)})}
+const myPerson=()=>people().find(x=>x.uid&&x.uid===selfId);
+const myPersonId=()=>myPerson()?.id||"";
+const ownersOf=a=>Array.isArray(a?.intestatari)&&a.intestatari.length?a.intestatari:(a?.intestatario?[{id:a.intestatario,q:100}]:[]);
+function ownersLabel(a){const L=ownersOf(a).filter(o=>items[o.id]);if(!L.length)return"";const names=L.map(o=>nm(o.id)+(o.id===myPersonId()?" (tu)":""));const q=L.length>1&&L.some(o=>o.q)?" · "+L.map(o=>(+o.q||0)+"%").join(" / "):"";return(names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0])+q}
+function ownersForm(a){const sel=ownersOf(a);const P=people();if(!P.length)return`<div class="hd">Intestatari</div><div class="gl"><div class="fr"><span class="val">Aggiungi prima le persone in Anagrafiche</span></div></div>`;
+  return`<div class="hd">Intestatari</div><div class="gl" id="own">${P.map(p=>{const o=sel.find(x=>x.id===p.id);return`<div class="fr ownr" data-id="${esc(p.id)}"><span style="flex:1">${esc(p.nome)}${p.uid===selfId&&selfId?" (tu)":""}</span><input class="oq" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="${o?esc(o.q??""):""}" placeholder="%" style="flex:0 0 64px;text-align:right" ${o?"":"disabled"} aria-label="Quota %"><span class="sw" style="margin-left:6px"><input type="checkbox" class="oc" ${o?"checked":""}><i></i></span></div>`}).join("")}</div><p class="ft" id="own_ft">Seleziona tutti i cointestatari e indica la quota di ciascuno.</p>`}
+function ownersBind(){const box=$("#own");if(!box)return;let touched=false;const rows=()=>[...box.querySelectorAll(".ownr")];
+  const upd=()=>{const on=rows().filter(r=>r.querySelector(".oc").checked);const tot=on.reduce((t,r)=>t+(+r.querySelector(".oq").value||0),0);$("#own_ft").textContent=on.length>1?(Math.abs(tot-100)<0.01?"Quote complete: 100%.":`Le quote sommano ${String(Math.round(tot*100)/100).replace(".",",")}%: dovrebbero fare 100%.`):"Seleziona tutti i cointestatari e indica la quota di ciascuno."};
+  const split=()=>{if(touched)return;const on=rows().filter(r=>r.querySelector(".oc").checked);on.forEach(r=>r.querySelector(".oq").value=on.length?Math.round(10000/on.length)/100:"")};
+  rows().forEach(r=>{const c=r.querySelector(".oc"),q=r.querySelector(".oq");c.onchange=()=>{q.disabled=!c.checked;if(!c.checked)q.value="";split();upd()};q.oninput=()=>{touched=true;upd()}});upd()}
+const ownersRead=()=>[...document.querySelectorAll("#own .ownr")].filter(r=>r.querySelector(".oc").checked).map(r=>({id:r.dataset.id,q:+r.querySelector(".oq").value||0}));
+function methodsForm(p){const L=payMethods(p);const rowH=(m,i)=>`<div class="fr pmr"><select class="pmt" aria-label="Metodo" style="flex:0 0 auto;width:auto;direction:ltr;text-align:left;color:var(--ink)">${opts(METODI.map(x=>[x,x]),m.t||METODI[0])}</select><input class="pmd" placeholder="Dettaglio (es. Visa …1234)" value="${esc(m.d||"")}" style="text-align:left"><button type="button" class="pstar ${m.pref?"on":""}" aria-label="Preferito">★</button><button type="button" class="del" aria-label="Rimuovi">−</button></div>`;
+  return`<div class="hd">Metodi di pagamento</div><div class="gl"><div id="pml">${L.map(rowH).join("")}</div><button type="button" class="it add" id="pm_add"><span class="tx">Aggiungi metodo</span></button></div><p class="ft">Conti, carte, domiciliazioni: la stella indica quello usato di solito.</p>`}
+function methodsBind(){const box=$("#pml");const wire=()=>{box.querySelectorAll(".pmr").forEach(r=>{r.querySelector(".del").onclick=()=>{r.remove();if(!box.querySelector(".pstar.on"))box.querySelector(".pstar")?.classList.add("on")};r.querySelector(".pstar").onclick=()=>{box.querySelectorAll(".pstar").forEach(b=>b.classList.remove("on"));r.querySelector(".pstar").classList.add("on")}})};wire();
+  $("#pm_add").onclick=()=>{box.insertAdjacentHTML("beforeend",`<div class="fr pmr"><select class="pmt" aria-label="Metodo" style="flex:0 0 auto;width:auto;direction:ltr;text-align:left;color:var(--ink)">${opts(METODI.map(x=>[x,x]),METODI[0])}</select><input class="pmd" placeholder="Dettaglio (es. Visa …1234)" style="text-align:left"><button type="button" class="pstar ${box.querySelector(".pmr")?"":"on"}" aria-label="Preferito">★</button><button type="button" class="del" aria-label="Rimuovi">−</button></div>`);wire();box.lastElementChild.querySelector(".pmd").focus()}}
+const methodsRead=()=>[...document.querySelectorAll("#pml .pmr")].map(r=>({t:r.querySelector(".pmt").value,d:r.querySelector(".pmd").value.trim(),pref:r.querySelector(".pstar").classList.contains("on")}));
+async function ensureMyPerson(){if(!selfId||!session)return;const md=session.user.user_metadata||{};const email=session.user.email||"";
+  let p=people().find(x=>x.uid===selfId)||people().find(x=>email&&x.email&&String(x.email).toLowerCase()===email.toLowerCase()&&!x._ro);
+  const nome=md.full_name||md.name||email.split("@")[0];const avatar=md.avatar_url||md.picture||"";
+  if(!p){await put({id:uid(),kind:"person",nome,ruolo:"Io",email,uid:selfId,avatar,cf:"",metodi:[],note:"",campi:[],sp:"fam"});toast("Ho creato la tua scheda in Anagrafiche");return}
+  if(p._ro)return;const upd={};if(!p.uid)upd.uid=selfId;if(!p.email&&email)upd.email=email;if(avatar&&p.avatar!==avatar)upd.avatar=avatar;if(Object.keys(upd).length)await put({...p,...upd})}
+
+/* ---------- v10: invite a specific person, link and merge ---------- */
+function openInvite(){const P=people().filter(p=>!p.uid&&!p._ro);
+  sheet(`<div class="sh"><button class="tb" data-a="close">Annulla</button><b>Invita in famiglia</b><span></span></div><p class="ft" style="margin-top:16px">Chi stai invitando? Quando accede con il suo account, la sua scheda si collega a lui e le spese che ha già sul suo telefono si uniscono a quelle della famiglia.</p>
+  <div class="gl">${P.map(p=>`<button class="it" data-inv="${esc(p.id)}"><span class="ic">${ico("person")}</span><span class="tx"><div class="t1">${esc(p.nome)}</div><div class="t2">${esc(p.ruolo||"In Anagrafiche")}</div></span>${ico("chev","chev")}</button>`).join("")}<button class="it add" data-inv=""><span class="tx">Una persona non ancora in Anagrafiche</span></button></div>
+  <p class="ft">Il link vale 7 giorni e per una sola persona. Contiene la chiave di cifratura: mandalo solo in privato.</p>`);
+  sh.querySelectorAll("[data-inv]").forEach(b=>b.onclick=()=>sendInvite(b.dataset.inv))}
+async function sendInvite(pid){const{data,error}=await sb.rpc("create_invite",{p_household:meta.hh});if(error){toast("Invito non creato");return}
+  const link=`${APP_URL}#join=${data}&k=${meta.k}${pid?"&p="+encodeURIComponent(pid):""}`;const who=pid?String(nm(pid)).split(" ")[0]:"";
+  const text=`${who?"Ciao "+who+", ":""}entra nella nostra famiglia su SparagnApp: apri il link dall'iPhone con Safari, accedi con il tuo account e poi aggiungi l'app alla schermata Home.`;
+  try{if(navigator.share){await navigator.share({title:"SparagnApp",text,url:link});close();toast("Invito inviato");return}}catch(e){if(e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text+"\n"+link);toast("Invito copiato: incollalo in un messaggio")}catch(e){prompt("Copia l'invito",link)}close()}
+async function linkMe(pid){if(!selfId)return;const md=session?.user?.user_metadata||{};const email=session?.user?.email||"";
+  const target=pid&&items[pid]&&items[pid].kind==="person"&&!items[pid].uid?items[pid]:null;
+  if(!target){await ensureMyPerson();return}
+  await put({...target,uid:selfId,email:target.email||email,avatar:md.avatar_url||md.picture||target.avatar||"",nome:target.nome||md.full_name||email.split("@")[0]});
+  const dups=people().filter(x=>x.uid===selfId&&x.id!==target.id&&!x._ro);
+  for(const m of dups){for(const x of Object.values(items)){if(x._ro||x.id===m.id)continue;let ch=false;const y={...x};
+      if(y.payerId===m.id){y.payerId=target.id;ch=true}if(y.intestatario===m.id){y.intestatario=target.id;ch=true}
+      if(Array.isArray(y.intestatari)&&y.intestatari.some(o=>o.id===m.id)){y.intestatari=y.intestatari.map(o=>o.id===m.id?{...o,id:target.id}:o);ch=true}
+      if(y.pag){const pg={};for(const k in y.pag){const pp=y.pag[k];if(pp&&pp.chi===m.id){pg[k]={...pp,chi:target.id};ch=true}else pg[k]=pp}y.pag=pg}
+      if(ch)await put(y)}
+    const cur=items[target.id]||target;const merged={...cur,...Object.fromEntries(["cf","tel"].filter(k=>!cur[k]&&m[k]).map(k=>[k,m[k]])),metodi:[...payMethods(cur),...payMethods(m).filter(a=>!payMethods(cur).some(b=>mLabel(b)===mLabel(a)))]};
+    await put({...merged,uid:selfId});await del(m.id)}}
+
 /* ---------- actions ---------- */
 document.addEventListener("click",ev=>{
   const fl=ev.target.closest("[data-file]");if(fl){ev.preventDefault();openFile(fl.dataset.file);return}
@@ -1077,16 +1135,17 @@ async function loadRole(){if(!meta.hh)return;const{data}=await sb.from("members"
 function markAllDirty(){Object.values(items).forEach(x=>{if(!x._ro)dirty.add(x.id)});saveLocal()}
 async function afterLogin(){if(!sb||!session)return;
   const pend=(()=>{try{return JSON.parse(localStorage.getItem("sp_join")||"null")}catch(e){return null}})();
-  if(pend&&!meta.hh){await joinWith(pend.c,pend.k);localStorage.removeItem("sp_join")}
-  if(meta.hh&&Crypt.key){meta.uid=selfId;await saveMeta();await loadRole();await ensureProfile();Sync.run();Sync.listen();return}
-  const{data}=await sb.from("members").select("household_id").eq("user_id",selfId).limit(1);if(data&&data.length){meta.pendingHh=data[0].household_id;openAccount()}}
+  if(pend&&!meta.hh){await joinWith(pend.c,pend.k,pend.p);localStorage.removeItem("sp_join")}
+  if(meta.hh&&Crypt.key){meta.uid=selfId;await saveMeta();await loadRole();await ensureProfile();Sync.run().then(ensureMyPerson);Sync.listen();return}
+  const{data}=await sb.from("members").select("household_id").eq("user_id",selfId).limit(1);if(data&&data.length){meta.pendingHh=data[0].household_id;openAccount();return}ensureMyPerson()}
 async function createFamily(){const raw=crypto.getRandomValues(new Uint8Array(32));await Crypt.importRaw(raw);const kc=JSON.stringify(await Crypt.enc("sparagnapp"));
   const{data,error}=await sb.rpc("create_household",{p_key_check:kc});if(error){toast("Creazione non riuscita: "+error.message);Crypt.key=null;return}
   meta={hh:data,k:b64(raw),last:null,uid:selfId};await saveMeta();isOwnerV=true;markAllDirty();await ensureProfile();Sync.run();Sync.listen();toast("Famiglia creata")}
-async function joinWith(code,k){const{data,error}=await sb.rpc("join_household",{p_code:code});if(error){toast("Invito non valido o scaduto");return false}
+async function joinWith(code,k,pid){const{data,error}=await sb.rpc("join_household",{p_code:code});if(error){toast("Invito non valido o scaduto");return false}
   try{await Crypt.importRaw(unb64(k))}catch(e){toast("Chiave dell'invito non valida");return false}
   if(!(await verifyKey(data))){Crypt.key=null;toast("La chiave dell'invito non corrisponde");return false}
-  meta={hh:data,k,last:null,uid:selfId};await saveMeta();markAllDirty();await loadRole();await ensureProfile();Sync.run();Sync.listen();toast("Sei entrato nella famiglia");return true}
+  meta={hh:data,k,last:null,uid:selfId};await saveMeta();const mineN=Object.values(items).filter(x=>!x._ro&&["exp","asset","ente"].includes(x.kind)).length;markAllDirty();await loadRole();await ensureProfile();Sync.listen();await Sync.run();await linkMe(pid);
+  toast(mineN?`Sei entrato nella famiglia: ho unito le tue ${mineN} voci a quelle comuni`:"Sei entrato nella famiglia");render();return true}
 async function useRecoveryKey(k){const hh=meta.pendingHh;if(!hh)return;try{await Crypt.importRaw(unb64(k.trim()))}catch(e){toast("Chiave non valida");return}
   if(!(await verifyKey(hh))){Crypt.key=null;toast("La chiave non corrisponde a questa famiglia");return}
   meta={hh,k:k.trim(),last:null,uid:selfId};await saveMeta();await loadRole();await ensureProfile();Sync.run();Sync.listen();close();toast("Dati di famiglia recuperati")}
@@ -1118,9 +1177,7 @@ function openAccount(){
     <div class="hd">Chiave di recupero</div><div class="gl noic"><div class="fr"><span>Chiave</span><span class="val" id="ac_kv" style="margin-left:auto;-webkit-user-select:all;user-select:all">••••••••</span><button type="button" class="minib" id="ac_ks">Mostra</button></div></div><p class="ft">Conservala in un posto sicuro (per esempio nel portachiavi password dell'iPhone). Senza chiave, nemmeno il server può leggere i dati.</p>
     <button class="pbtn sec" id="ac_sync">Sincronizza ora</button><button class="pbtn dng" id="ac_out" style="margin-top:20px">Esci dall'account</button>`);
   loadRole().then(L=>{refreshNames();$("#ac_mem").innerHTML=(L||[]).map(m=>`<div class="it" style="cursor:default"><span class="ic" style="background:#34c759">${ico("person")}</span><span class="tx"><div class="t1">${esc(NAMES[m.user_id]||"Familiare")}${m.user_id===selfId?" (tu)":""}</div><div class="t2">${m.role==="owner"?"Proprietario":"Membro"}</div></span></div>`).join("")||`<div class="fr"><span class="val">Nessun membro</span></div>`}).catch(()=>{});
-  const inv=$("#ac_inv");if(inv)inv.onclick=async()=>{const{data,error}=await sb.rpc("create_invite",{p_household:meta.hh});if(error){toast("Invito non creato");return}const link=`${APP_URL}#join=${data}&k=${meta.k}`;
-    try{if(navigator.share){await navigator.share({title:"SparagnApp",text:"Entra nella nostra famiglia su SparagnApp:",url:link});return}}catch(e){if(e.name==="AbortError")return}
-    try{await navigator.clipboard.writeText(link);toast("Link copiato")}catch(e){prompt("Copia il link",link)}};
+  const inv=$("#ac_inv");if(inv)inv.onclick=()=>openInvite();
   $("#ac_ks").onclick=()=>{$("#ac_kv").textContent=meta.k;$("#ac_ks").textContent="Copia";$("#ac_ks").dataset.copy=meta.k};
   $("#ac_sync").onclick=async()=>{await Sync.run();toast(syncState==="err"?"Sincronizzazione non riuscita":"Sincronizzato");openAccount()};
   $("#ac_out").onclick=async()=>{await sb.auth.signOut();toast("Uscito: i dati restano su questo telefono");close()};
@@ -1244,7 +1301,7 @@ async function migrate(){}
 async function boot(){
   await loadLocal();try{meta=(await IDB.get("kv","meta"))||{}}catch(e){meta={}}
   if(meta.k)try{await Crypt.importRaw(unb64(meta.k))}catch(e){}
-  const h=new URLSearchParams(location.hash.slice(1));if(h.get("join")&&h.get("k")){localStorage.setItem("sp_join",JSON.stringify({c:h.get("join"),k:h.get("k")}));history.replaceState(null,"",location.pathname)}
+  const h=new URLSearchParams(location.hash.slice(1));if(h.get("join")&&h.get("k")){localStorage.setItem("sp_join",JSON.stringify({c:h.get("join"),k:h.get("k"),p:h.get("p")||""}));history.replaceState(null,"",location.pathname)}
   refreshNames();render();
   try{await initAuth()}catch(e){console.warn(e)}
   if(session){refreshNames();afterLogin()}
