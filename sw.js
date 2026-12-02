@@ -1,8 +1,8 @@
 // SparagnApp service worker: app disponibile offline.
-const V = "sparagnapp-v1";
+const V = "sparagnapp-v2";
 const CORE = ["./", "index.html", "config.js", "manifest.webmanifest", "comuni.json",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png",
-  "vendor/supabase.js", "vendor/qrcode.min.js", "vendor/jsQR.js"];
+  "vendor/supabase.js", "vendor/qrcode.min.js", "vendor/jsQR.js", "banche/banche.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

@@ -26,3 +26,7 @@ App per iPhone (web app installabile) per spese, scadenze ed entrate di famiglia
 
 ## Licenze delle librerie
 supabase-js (MIT), pdf.js (Apache-2.0), Tesseract.js (Apache-2.0), jsQR (Apache-2.0), qrcodejs (MIT).
+
+## Dati pubblici inclusi
+- `comuni.json`: Comuni italiani (dati ISTAT, tramite matteocontrini/comuni-json).
+- `banche/`: banche e sportelli italiani con codici ABI e CAB, indirizzo, CAP e provincia (dati tramite il progetto nicogis/abicab). L'elenco può contenere istituti nel frattempo fusi o chiusi: fa fede l'Albo delle banche della Banca d'Italia.

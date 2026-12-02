@@ -286,6 +286,11 @@ body{font-size:16px;letter-spacing:-.005em}
 .imr b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pmr{flex-wrap:wrap;row-gap:0}
 .pmk{flex:1 0 100%;width:100%;border:0;background:none;color:var(--mut);font:14px -apple-system,system-ui,sans-serif;padding:0 0 10px;text-align:left;direction:ltr}
+.selb{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.selb .val{max-width:62%}
+.pk{border-top:.5px solid var(--sep);background:var(--card2)}
+.pk .it{background:none}
+.pk .it .t1{white-space:normal}
 .gbtn{display:flex;justify-content:center;min-height:46px;margin-top:14px}
 </style>
 </head>
@@ -446,7 +451,7 @@ function rAnag(){
   const addRow=(a,l)=>`<button class="it add" data-a="${a}"><span class="ic" style="background:none;color:var(--blue)">${ico("plus")}</span><span class="tx">${l}</span></button>`;
   $("#app").innerHTML=top("Anagrafiche")+
   `<div class="hd">Chi paga</div><div class="gl">${P.map(p=>row({icon:"person",color:"#34c759",t1:esc(p.nome)+(p.uid&&p.uid===selfId?" (tu)":""),t2:esc([p.ruolo,cnt("payerId",p.id)+" spese",payMethods(p).length?payMethods(p).length+(payMethods(p).length===1?" metodo":" metodi"):""].filter(Boolean).join(" · ")),a:`editperson:${p.id}`})).join("")}${addRow("newperson","Aggiungi persona o società")}</div>
-  <div class="hd">Conti correnti</div><div class="gl">${conti().map(c=>row({icon:"bank",t1:esc(c.nome),t2:esc([c.banca,c.iban?"…"+String(c.iban).slice(-4):"",ownersLabel(c)].filter(Boolean).join(" · ")+spTag(c)),a:`editconto:${c.id}`})).join("")}${addRow("newconto","Aggiungi conto corrente")}</div>
+  <div class="hd">Conti correnti</div><div class="gl">${conti().map(c=>row({icon:"bank",t1:esc(c.nome),t2:esc([c.banca,c.filiale?.citta,c.iban?"…"+String(c.iban).slice(-4):"",ownersLabel(c)].filter(Boolean).join(" · ")+spTag(c)),a:`editconto:${c.id}`})).join("")}${addRow("newconto","Aggiungi conto corrente")}</div>
   <div class="hd">Enti e beneficiari</div><div class="gl">${E.map(x=>row({icon:"bank",color:"#5856d6",t1:esc(x.nome),t2:esc([x.tipo,cnt("enteId",x.id)+" spese",x.codice].filter(Boolean).join(" · ")),a:`editente:${x.id}`})).join("")}${addRow("catalog","Cerca negli elenchi pubblici")}${addRow("newente","Aggiungi ente a mano")}</div>
   <div class="hd">Beni</div><div class="gl">${A.map(a=>row({icon:TICON[a.tipo]||"tag",color:"var(--blue)",t1:esc(a.nome),t2:esc([TIPI[a.tipo],ownersLabel(a)].filter(Boolean).join(" · ")),a:`editasset:${a.id}`})).join("")}${addRow("newasset","Aggiungi bene")}</div>
   <div class="hd">Liste</div><div class="gl">${row({icon:"tag",color:"#ff9500",t1:"Categorie",right:`<span class="val">${Object.keys(CATS).length}</span>`,a:"list:cats"})}${row({icon:"bank",color:"#30b0c7",t1:"Metodi di pagamento",right:`<span class="val">${METODI.length}</span>`,a:"list:metodi"})}${row({icon:"house",color:"#8e8e93",t1:"Tipi di bene",right:`<span class="val">${Object.keys(TIPI).length}</span>`,a:"list:tipi"})}</div>
@@ -1264,21 +1269,6 @@ function defConto(pid,metLabel,fallback){const m=payMethods(items[pid]).find(x=>
 function bindConto(pSel,mSel,kSel,fallback){const P=$(pSel),M=$(mSel),K=$(kSel);if(!K)return;let touched=false;K.addEventListener("change",()=>touched=true);
   const upd=()=>{if(touched)return;const v=defConto(P?.value||"",M?.value||"",fallback);K.value=v};[P,M].forEach(x=>x&&x.addEventListener("change",()=>setTimeout(upd,0)));if(!K.value)upd()}
 function metFromDesc(d){const s=String(d).toLowerCase();return/\bsdd\b|addebito\s+diretto|\brid\b|domiciliaz/.test(s)?"Domiciliazione bancaria":/bonifico|giroconto/.test(s)?"Bonifico":/f24|delega/.test(s)?"F24":/pagopa|cbill/.test(s)?"PagoPA":/\bpos\b|carta|contactless|apple\s*pay|google\s*pay/.test(s)?(METODI.includes("Carta di debito / Bancomat")?"Carta di debito / Bancomat":"Carta di credito"):/prelievo|atm/.test(s)?"Contanti":""}
-function openConto(id){const c=id?items[id]:{nome:"",tipo:"Conto corrente",banca:"",iban:"",intestatari:myPersonId()?[{id:myPersonId(),q:100}]:[],note:""};if(c._ro){toast("Conto personale di un familiare: solo lettura");return}
-  const banks=[...new Set([...enti().filter(x=>/banca/i.test(x.tipo||"")).map(x=>x.nome),...ENTI.filter(e=>e[1]==="Banca").map(e=>e[0])])];
-  const n=id?exps().reduce((t,e)=>t+Object.values(e.pag||{}).filter(p=>p&&(p.conto||e.conto)===id).length,0):0;
-  sheet(`<form id="kf">${head(id?"Conto":"Nuovo conto")}${id?`<p class="ft" style="margin-top:14px">${n} ${n===1?"movimento registrato":"movimenti registrati"} su questo conto.</p>`:""}
-  <div class="hd">Conto</div><div class="gl">${fr("Nome",`<input id="k_n" required placeholder="Es. Conto Fineco" value="${esc(c.nome)}">`)}${fr("Tipo",`<select id="k_t">${opts(["Conto corrente","Conto deposito","Carta prepagata con IBAN","Libretto postale","Conto aziendale"].map(x=>[x,x]),c.tipo)}</select>`)}${fr("IBAN",`<input id="k_i" autocapitalize="characters" placeholder="IT…" value="${esc(c.iban)}">`)}${fr("Banca",`<input id="k_b" list="k_bl" placeholder="Es. Fineco" value="${esc(c.banca)}">`)}<datalist id="k_bl">${banks.map(b=>`<option value="${esc(b)}">`).join("")}</datalist>${spaceRow({...c,kind:"conto"},"k")}</div><div class="vd" id="k_iv"></div>
-  ${ownersForm(c)}
-  <div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="k_no">${esc(c.note||"")}</textarea></label></div>${id?dangerBtn("k_del","Elimina conto"):""}</form>`);
-  ownersBind();bindIBAN($("#k_i"),$("#k_iv"),b=>{if(!$("#k_b").value)$("#k_b").value=b;if(!$("#k_n").value)$("#k_n").value="Conto "+b.split(" ")[0]});
-  if(id)confirmDel($("#k_del"),()=>del(id),"Tocca di nuovo: i movimenti restano");
-  $("#kf").onsubmit=async ev=>{ev.preventDefault();const bn=$("#k_b").value.trim();let en=bn?enti().find(x=>String(x.nome).toLowerCase()===bn.toLowerCase()):null;
-    if(bn&&!en){const ct=ENTI.find(e=>e[0].toLowerCase()===bn.toLowerCase());en=mkEnte(ct?ct[0]:bn,"Banca",ct?"https://www."+ct[2]:"");await put(en)}
-    put({...(id?items[id]:{id:uid(),kind:"conto"}),nome:$("#k_n").value.trim(),tipo:$("#k_t").value,iban:$("#k_i").value.replace(/\s/g,"").toUpperCase(),banca:en?en.nome:bn,enteId:en?en.id:"",intestatari:ownersRead(),sp:$("#k_sp").value,note:$("#k_no").value});close();toast("Conto salvato")}}
-async function contoFromIban(iban,pid){const c=conti().find(x=>String(x.iban||"").toUpperCase()===iban);if(c)return c.id;const r=ibanCheck(iban);const bank=r?.banca||"";
-  let en=bank?enti().find(x=>x.nome===bank):null;if(bank&&!en){const ct=ENTI.find(e=>e[0]===bank);en=mkEnte(bank,"Banca",ct?"https://www."+ct[2]:"");await put(en)}
-  const nc={id:uid(),kind:"conto",nome:"Conto "+(bank?bank.split(" ")[0]:"…"+iban.slice(-4)),tipo:"Conto corrente",iban,banca:bank,enteId:en?.id||"",intestatari:pid?[{id:pid,q:100}]:[],note:""};await put(nc);return nc.id}
 
 /* ---------- v14: Enable Banking link (movements arrive encrypted for the family) ---------- */
 let bankPriv=null,bankPending=[],bankChecked=0;
@@ -1321,6 +1311,46 @@ async function pickBank(){sheet(`<div class="sh"><button class="tb" data-a="clos
     $("#bres").innerHTML=R.length?`<div class="gl">${R.map(a=>`<button class="it" data-bank="${esc(a.name)}">${a.logo&&/^https:\/\//.test(a.logo)?`<img src="${esc(a.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;border-radius:8px;flex:0 0 32px;background:#fff">`:`<span class="ic">${ico("bank")}</span>`}<span class="tx"><div class="t1">${esc(a.name)}</div></span>${ico("chev","chev")}</button>`).join("")}</div>`:`<p class="ft">Nessuna banca trovata con questo nome.</p>`;
     $("#bres").querySelectorAll("[data-bank]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await bankFn("start",{aspsp:b.dataset.bank});sheet(`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b>${esc(b.dataset.bank)}</b><span></span></div><div class="empty" style="margin-top:16px"><div class="ic">${ico("bank")}</div><h2>Accedi alla tua banca</h2><p>Si apre il sito della banca: accedi come fai di solito e conferma l'accesso in sola lettura. Alla fine torna qui e riapri SparagnApp.</p><a class="pbtn" style="text-decoration:none;text-align:center" href="${esc(r.url)}">Vai alla banca</a></div>`)}catch(e){toast(String(e.message));b.disabled=false}})};
   $("#bq").oninput=draw;draw()}
+
+/* ---------- v15: Italian banks and branches (public ABI/CAB register) ---------- */
+let BANKS=null,BANKP=null;const BRANCH={};
+const loadBanks=()=>BANKP||(BANKP=fetch("banche/banche.json").then(r=>r.json()).then(L=>BANKS=L.map(b=>({abi:b[0],nome:b[1],n:b[2],alias:b[3]||"",k:(b[1]+" "+(b[3]||"")).toLowerCase()}))).catch(()=>{BANKP=null;return BANKS=[]}));
+const loadBranches=abi=>BRANCH[abi]||(BRANCH[abi]=fetch(`banche/sportelli/${abi}.json`).then(r=>r.json()).then(L=>L.map(x=>({cab:x[0],ind:x[1],citta:x[2],cap:x[3],prov:x[4],k:(x[1]+" "+x[2]+" "+x[3]+" "+x[0]).toLowerCase()}))).catch(()=>{delete BRANCH[abi];return[]}));
+const bankLabel=b=>b?(b.alias&&!b.nome.toLowerCase().includes(b.alias.toLowerCase().split(" ")[0])?b.alias+" · "+b.nome:b.nome):"";
+const branchLabel=f=>f?[f.ind,[f.cap,f.citta].filter(Boolean).join(" ")+(f.prov?" ("+f.prov+")":"")].filter(Boolean).join(", "):"";
+function picker(boxSel,{placeholder,search,render,onPick,empty}){const box=$(boxSel);box.hidden=false;box.innerHTML=`<div class="search" style="margin:8px 12px">${ico("search")}<input class="pq" placeholder="${esc(placeholder)}" autocomplete="off"></div><div class="pr"></div>`;
+  const q=box.querySelector(".pq"),res=box.querySelector(".pr");let L=[];const draw=()=>{L=search(q.value.trim().toLowerCase()).slice(0,40);res.innerHTML=L.length?L.map((x,i)=>`<button type="button" class="it" data-i="${i}"><span class="tx">${render(x)}</span></button>`).join(""):`<p class="ft" style="margin:6px 16px 12px">${esc(empty)}</p>`;
+    res.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{box.hidden=true;box.innerHTML="";onPick(L[+b.dataset.i])})};q.oninput=draw;draw();setTimeout(()=>q.focus(),50)}
+function openConto(id){const c0=id?items[id]:{nome:"",tipo:"Conto corrente",banca:"",bancaAbi:"",filiale:null,iban:"",intestatari:myPersonId()?[{id:myPersonId(),q:100}]:[],tel:"",email:"",referente:"",orari:"",note:""};if(c0._ro){toast("Conto personale di un familiare: solo lettura");return}
+  let bank=c0.bancaAbi?{abi:c0.bancaAbi,nome:c0.banca}:null,fil=c0.filiale||null;
+  const n=id?exps().reduce((t,e)=>t+Object.values(e.pag||{}).filter(p=>p&&(p.conto||e.conto)===id).length,0):0;
+  const maps=f=>f?`https://maps.apple.com/?q=${encodeURIComponent(branchLabel(f))}`:"";
+  sheet(`<form id="kf">${head(id?"Conto":"Nuovo conto")}${id?`<p class="ft" style="margin-top:14px">${n} ${n===1?"movimento registrato":"movimenti registrati"} su questo conto.</p>`:""}
+  <div class="hd">Conto</div><div class="gl">${fr("Nome",`<input id="k_n" required placeholder="Come vuoi chiamarlo" value="${esc(c0.nome)}">`)}${fr("Tipo",`<select id="k_t">${opts(["Conto corrente","Conto deposito","Carta prepagata con IBAN","Libretto postale","Conto aziendale"].map(x=>[x,x]),c0.tipo)}</select>`)}${fr("IBAN",`<input id="k_i" autocapitalize="characters" placeholder="IT…" value="${esc(c0.iban)}">`)}${spaceRow({...c0,kind:"conto"},"k")}</div><div class="vd" id="k_iv"></div>
+  <div class="hd">Banca e filiale</div><div class="gl" style="overflow:visible"><button type="button" class="fr selb" id="k_b"><span>Banca</span><span class="val" id="k_bv" style="margin-left:auto">${esc(bank?.nome||"Scegli dall'elenco")}</span>${ico("chev","chev")}</button><div id="k_bp" class="pk" hidden></div>
+  <button type="button" class="fr selb" id="k_f"><span>Filiale</span><span class="val" id="k_fv" style="margin-left:auto">${esc(fil?(fil.citta+(fil.ind?" · "+fil.ind:"")):"Scegli la filiale")}</span>${ico("chev","chev")}</button><div id="k_fp" class="pk" hidden></div></div>
+  <div id="k_fd">${fil?`<p class="ft">${esc(branchLabel(fil))} · CAB ${esc(fil.cab)} · <a href="${maps(fil)}" style="color:var(--acc)">Apri in Mappe</a></p>`:""}</div>
+  <p class="ft">Elenco ufficiale di banche e sportelli italiani (codici ABI e CAB). Con l'IBAN banca e filiale si compilano da sole.</p>
+  <div class="hd">Contatti della filiale</div><div class="gl">${fr("Gestore / referente",`<input id="k_r" value="${esc(c0.referente||"")}">`)}${fr("Telefono",`<input id="k_tel" type="tel" value="${esc(c0.tel||"")}">`)}${fr("Email",`<input id="k_em" type="email" value="${esc(c0.email||"")}">`)}${fr("Orari",`<input id="k_o" placeholder="Es. lun-ven 8:30-13:30" value="${esc(c0.orari||"")}">`)}</div>
+  ${c0.tel||c0.email?`<div class="chips" style="margin-top:10px">${c0.tel?`<a class="chip" href="tel:${esc(String(c0.tel).replace(/\s/g,""))}" style="text-decoration:none">Chiama</a>`:""}${c0.email?`<a class="chip" href="mailto:${esc(c0.email)}" style="text-decoration:none">Scrivi</a>`:""}</div>`:""}
+  ${ownersForm(c0)}
+  <div class="hd">Note</div><div class="gl"><label class="fr col"><textarea id="k_no">${esc(c0.note||"")}</textarea></label></div>${id?dangerBtn("k_del","Elimina conto"):""}</form>`);
+  ownersBind();loadBanks();
+  const setBank=b=>{bank=b;$("#k_bv").textContent=b?b.nome:"Scegli dall'elenco";if(!$("#k_n").value&&b)$("#k_n").value="Conto "+(b.alias?b.alias.split(" ")[0]:b.nome.split(" ")[0]);if(fil&&b&&!String(c0.bancaAbi||"").startsWith(b.abi)){}};
+  const setFil=f=>{fil=f;$("#k_fv").textContent=f?(f.citta+(f.ind?" · "+f.ind:"")):"Scegli la filiale";$("#k_fd").innerHTML=f?`<p class="ft">${esc(branchLabel(f))} · CAB ${esc(f.cab)} · <a href="${maps(f)}" style="color:var(--acc)">Apri in Mappe</a></p>`:""};
+  $("#k_b").onclick=async()=>{const L=await loadBanks();picker("#k_bp",{placeholder:"Cerca la banca (es. Fineco, BNL)",empty:"Nessuna banca con questo nome",search:q=>{const f=q?L.filter(b=>b.k.includes(q)):L.filter(b=>b.alias);return f.sort((a,b)=>(!!b.alias-!!a.alias)||(b.n-a.n))},render:b=>`<div class="t1">${esc(b.alias||b.nome)}</div><div class="t2">${esc(b.alias?b.nome+" · ":"")}ABI ${esc(b.abi)}${b.n?" · "+b.n+" sportelli":""}</div>`,onPick:b=>{const ch=bank?.abi!==b.abi;setBank(b);if(ch)setFil(null)}})};
+  $("#k_f").onclick=async()=>{if(!bank){toast("Scegli prima la banca");return}const L=await loadBranches(bank.abi);picker("#k_fp",{placeholder:"Cerca per città, via o CAP",empty:L.length?"Nessuna filiale trovata":"Nessuno sportello in elenco per questa banca",search:q=>q?L.filter(f=>q.split(/\s+/).every(w=>f.k.includes(w))):L.slice(0,40),render:f=>`<div class="t1">${esc(f.citta)} (${esc(f.prov)})</div><div class="t2">${esc(f.ind)} · ${esc(f.cap)} · CAB ${esc(f.cab)}</div>`,onPick:setFil})};
+  bindIBAN($("#k_i"),$("#k_iv"));
+  $("#k_i").addEventListener("input",async()=>{const v=$("#k_i").value.replace(/\s/g,"").toUpperCase();if(!/^IT\d{2}[A-Z]\d{10}/.test(v)||!ibanCheck(v)?.ok)return;const abi=v.slice(5,10),cab=v.slice(10,15);const L=await loadBanks();const b=L.find(x=>x.abi===abi);if(!b)return;setBank(b);const F=await loadBranches(abi);const f=F.find(x=>x.cab===cab);if(f)setFil(f)});
+  if(id)confirmDel($("#k_del"),()=>del(id),"Tocca di nuovo: i movimenti restano");
+  $("#kf").onsubmit=async ev=>{ev.preventDefault();let en=null;if(bank){const nm0=bank.alias?bank.alias.split(" ")[0]:bank.nome;en=enti().find(x=>(x.campi||[]).some(c=>c.l==="ABI"&&c.v===bank.abi))||enti().find(x=>String(x.nome).toLowerCase()===nm0.toLowerCase()||String(x.nome).toLowerCase()===bank.nome.toLowerCase());
+      if(!en){const ct=ENTI.find(e=>e[1]==="Banca"&&(bank.k.includes(e[0].toLowerCase().split(" ")[0])));en=mkEnte(ct?ct[0]:bank.nome,"Banca",ct?"https://www."+ct[2]:"",[{l:"ABI",v:bank.abi,t:"t"}]);await put(en)}}
+    const f=fil?{cab:fil.cab,ind:fil.ind,citta:fil.citta,cap:fil.cap,prov:fil.prov}:null;
+    put({...(id?items[id]:{id:uid(),kind:"conto"}),nome:$("#k_n").value.trim(),tipo:$("#k_t").value,iban:$("#k_i").value.replace(/\s/g,"").toUpperCase(),banca:bank?bank.nome:"",bancaAbi:bank?bank.abi:"",enteId:en?en.id:"",filiale:f,referente:$("#k_r").value.trim(),tel:$("#k_tel").value.trim(),email:$("#k_em").value.trim(),orari:$("#k_o").value.trim(),intestatari:ownersRead(),sp:$("#k_sp").value,note:$("#k_no").value});close();toast("Conto salvato")}}
+async function contoFromIban(iban,pid){const c=conti().find(x=>String(x.iban||"").toUpperCase()===iban);if(c)return c.id;
+  const L=await loadBanks();const b=L.find(x=>x.abi===iban.slice(5,10));let f=null;if(b){const F=await loadBranches(b.abi);f=F.find(x=>x.cab===iban.slice(10,15))||null}
+  let en=null;if(b){en=enti().find(x=>(x.campi||[]).some(cc=>cc.l==="ABI"&&cc.v===b.abi));if(!en){const ct=ENTI.find(e=>e[1]==="Banca"&&b.k.includes(e[0].toLowerCase().split(" ")[0]));en=mkEnte(ct?ct[0]:b.nome,"Banca",ct?"https://www."+ct[2]:"",[{l:"ABI",v:b.abi,t:"t"}]);await put(en)}}
+  const nc={id:uid(),kind:"conto",nome:"Conto "+(b?(b.alias||b.nome).split(" ")[0]:"…"+iban.slice(-4)),tipo:"Conto corrente",iban,banca:b?b.nome:"",bancaAbi:b?b.abi:"",enteId:en?.id||"",filiale:f?{cab:f.cab,ind:f.ind,citta:f.citta,cap:f.cap,prov:f.prov}:null,intestatari:pid?[{id:pid,q:100}]:[],note:""};await put(nc);return nc.id}
 
 /* ---------- actions ---------- */
 document.addEventListener("click",ev=>{
