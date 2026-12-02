@@ -515,7 +515,7 @@ async function addFromAI(ci,i){
 /* ---------- Altro ---------- */
 function rAltro(){let lb=null;
   $("#app").innerHTML=top("Impostazioni")+`<div class="hd">Dati di base</div><div class="gl">${row({icon:"book",t1:"Anagrafiche",t2:"Persone, enti, beni, categorie e metodi",a:"tab:anag"})}${row({icon:"spark",t1:"Controlli",t2:"Doppi pagamenti, scadenze mancanti",a:"tab:ia"})}</div><div class="hd">Strumenti</div><div class="gl">${row({icon:"mail",color:"#5856d6",t1:"Riepilogo scadenze",t2:"Da condividere o copiare",a:"riep"})}${row({icon:"chart",color:"#34c759",t1:"Confronto anno su anno",t2:"Cosa è aumentato rispetto all'anno scorso",a:"yoy"})}</div>
-  <div class="hd">Collegamenti</div><div class="gl">${row({icon:"cal",color:"#007aff",t1:"Calendario",t2:"Scadenze nel Calendario dell'iPhone",a:"gcal"})}${row({icon:"down",color:"#0f9d58",t1:"Backup su Google Drive",t2:(lb=psetting().lastBackup?days(psetting().lastBackup,T):null)==null?"Mai eseguito":lb===0?"Eseguito oggi":"Ultimo "+lb+" giorni fa",a:"drive"})}</div>
+  <div class="hd">Collegamenti</div><div class="gl">${row({icon:"bank",t1:"Banche collegate",t2:"Movimenti in automatico ogni mattina",a:"banks"})}${row({icon:"cal",color:"#007aff",t1:"Calendario",t2:"Scadenze nel Calendario dell'iPhone",a:"gcal"})}${row({icon:"down",color:"#0f9d58",t1:"Backup su Google Drive",t2:(lb=psetting().lastBackup?days(psetting().lastBackup,T):null)==null?"Mai eseguito":lb===0?"Eseguito oggi":"Ultimo "+lb+" giorni fa",a:"drive"})}</div>
   <div class="hd">Famiglia</div><div class="gl">${row({icon:"person",color:"#34c759",t1:"Account e famiglia",t2:session?(meta.hh?"Connesso: "+esc(session.user.email||""):"Crea la famiglia o entra con un invito"):"Accedi con Google o email",a:"fam"})}</div>
   <div class="hd">Dati</div><div class="gl">${row({icon:"down",color:"#007aff",t1:"Scarica backup sul dispositivo",a:"bak"})}<label class="it" style="cursor:pointer"><span class="ic" style="background:#34c759">${ico("up")}</span><span class="tx"><div class="t1">Ripristina da backup</div></span>${ico("chev","chev")}<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <p class="ft">${meta.hh?"I dati sono sul telefono e si sincronizzano cifrati con la famiglia.":"I dati sono salvati solo su questo telefono: fai un backup ogni tanto."}</p>
@@ -1009,6 +1009,7 @@ function rOggi(){
   const who=NAMES[selfId]?", "+NAMES[selfId].split(" ")[0]:"";
   let h=head2("Oggi","",greet()+who+" · "+fullDate());
   if(!exps().length){$("#app").innerHTML=h+`<div class="empty"><img src="icons/icon-192.png" alt="" style="width:64px;height:64px;border-radius:15px;margin-bottom:12px"><h2>Iniziamo</h2><p>Scansiona una bolletta, importa l'estratto conto della banca o registra una spesa: al resto penso io.</p><button class="pbtn" data-a="scan">Scansiona un documento</button><button class="pbtn sec" data-a="import">Importa l'estratto conto</button><button class="pbtn sec" data-a="quick">Registra una spesa</button></div>`;return}
+  const bc=bankCount();if(bc)h+=`<div class="card2 demo"><div><b>${bc} ${bc===1?"nuovo movimento":"nuovi movimenti"} dalla banca</b><span>Controlla le categorie e importali: i pagamenti delle scadenze vengono riconosciuti da soli.</span></div><button class="pbtn" data-a="bankreview" style="margin-top:12px">Controlla e importa</button></div>`;
   const dm=demoIds();if(dm.length)h+=`<div class="card2 demo"><div><b>Ci sono dati di esempio</b><span>${dm.length} voci con "(esempio)": persone, beni, enti e le loro spese.</span></div><button class="pbtn dng" data-a="rmdemo" style="margin-top:12px">Elimina i dati di esempio</button></div>`;
   h+=`<div class="hero2"><div class="lb">Da pagare a ${MESIL[today.getMonth()]}</div><div class="big">${eur(sum(month))}</div><div class="hrow"><div><b>${late.length?eur(sum(late)):"0"}</b><span>${late.length===1?"1 scaduta":late.length?late.length+" scadute":"scadute"}</span></div><div><b>${eur(sum(wk))}</b><span>prossimi 7 giorni</span></div><div><b>${INC?eur(INC-paidM):eur(paidM)}</b><span>${INC?"saldo del mese":"pagato nel mese"}</span></div></div></div>`;
   h+=`<div class="qa4">${[["scan","camera","Scansiona"],["import","list","Importa"],["quick","cart","Spesa"],["quickin","wallet","Entrata"]].map(([a,i,l])=>`<button data-a="${a}"><span>${ico(i)}</span>${l}</button>`).join("")}</div>`;
@@ -1226,7 +1227,7 @@ function openImport(){
       else{const txt=await f.text();tx=parseCSV(txt);ibansIn=[...new Set((txt.toUpperCase().replace(/\s+/g,"").match(/IT\d{2}[A-Z]\d{10}[0-9A-Z]{12}/g)||[]).filter(b=>ibanCheck(b)?.ok))]}
       if(!tx.length){sh.innerHTML=`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b>Estratto conto</b><span></span></div><div class="warn">Non ho trovato movimenti in questo file. Se puoi, scarica dall'home banking il formato CSV o Excel: è il più affidabile.</div>`;return}
       importReview(tx,f,ibansIn)}catch(e){console.error(e);sh.innerHTML=`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b>Estratto conto</b><span></span></div><div class="warn">Non sono riuscito a leggere il file.</div>`}}}
-function importReview(tx,file,ibans){const ibanNew=(ibans||[]).find(b=>!conti().some(c=>String(c.iban||"").toUpperCase()===b))||"";const kPre=conti().find(c=>(ibans||[]).includes(String(c.iban||"").toUpperCase()))?.id||(conti().length===1&&!ibanNew?conti()[0].id:"");
+function importReview(tx,file,ibans,onDone){const ibanNew=(ibans||[]).find(b=>!conti().some(c=>String(c.iban||"").toUpperCase()===b))||"";const kPre=conti().find(c=>(ibans||[]).includes(String(c.iban||"").toUpperCase()))?.id||(conti().length===1&&!ibanNew?conti()[0].id:"");
   const R=tx.map((t,i)=>{const dup=txDuplicate(t);const m=t.dir==="out"&&!dup?matchTx(t):null;const low=t.desc.toLowerCase();return{...t,i,dup,m,cat:t.dir==="in"?guessInCat(low):guessCat(low),on:!dup,name:prettyDesc(t.desc)}});
   const used=new Set();R.forEach(r=>{if(r.m){const key=r.m.e.id+"|"+r.m.k;if(used.has(key))r.m=null;else used.add(key)}});
   const me=myPersonId();const accs=[];people().forEach(p=>payMethods(p).forEach(m=>{const l=mLabel(m);if(l)accs.push([p.id+"|"+l,nm(p.id)+" · "+l])}));
@@ -1250,7 +1251,7 @@ function importReview(tx,file,ibans){const ibanNew=(ibans||[]).find(b=>!conti().
     putMany([...Object.values(touched),...out]);
     if(learn.length){const ps={...psetting()};const nb={...(ps.nb||{})};learn.forEach(([t,c])=>String(t).toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>2&&!/^\d+$/.test(w)).slice(0,8).forEach(w=>{nb[w]={...(nb[w]||{})};nb[w][c]=(nb[w][c]||0)+1}));ps.nb=nb;put(ps)}
     if(file){const att=await upload(file);if(att){const ps=psetting();put({...ps,estratti:[...(ps.estratti||[]),{...att,n:nN+nP}].slice(-24)})}}
-    close();toast(`Importati: ${nP} pagamenti di scadenze, ${nN} movimenti`)}}
+    close();toast(`Importati: ${nP} pagamenti di scadenze, ${nN} movimenti`);if(onDone)setTimeout(onDone,300)}}
 
 /* ---------- v13: bank accounts ---------- */
 const conti=()=>of("conto");
@@ -1279,13 +1280,55 @@ async function contoFromIban(iban,pid){const c=conti().find(x=>String(x.iban||""
   let en=bank?enti().find(x=>x.nome===bank):null;if(bank&&!en){const ct=ENTI.find(e=>e[0]===bank);en=mkEnte(bank,"Banca",ct?"https://www."+ct[2]:"");await put(en)}
   const nc={id:uid(),kind:"conto",nome:"Conto "+(bank?bank.split(" ")[0]:"…"+iban.slice(-4)),tipo:"Conto corrente",iban,banca:bank,enteId:en?.id||"",intestatari:pid?[{id:pid,q:100}]:[],note:""};await put(nc);return nc.id}
 
+/* ---------- v14: Enable Banking link (movements arrive encrypted for the family) ---------- */
+let bankPriv=null,bankPending=[],bankChecked=0;
+async function ensureBankKey(){if(!sb||!session||!meta.hh||!Crypt.key)return false;if(bankPriv)return true;
+  const{data,error}=await sb.from("households").select("pub_key,priv_enc").eq("id",meta.hh).single();if(error)return false;
+  try{if(data.pub_key&&data.priv_enc){const pe=JSON.parse(data.priv_enc);const jwk=await Crypt.dec(pe.iv,pe.data);bankPriv=await crypto.subtle.importKey("jwk",jwk,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);return true}
+    const kp=await crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["encrypt","decrypt"]);
+    const pub=await crypto.subtle.exportKey("jwk",kp.publicKey),priv=await crypto.subtle.exportKey("jwk",kp.privateKey);
+    const{data:ok}=await sb.rpc("set_bank_key",{p_household:meta.hh,p_pub:JSON.stringify(pub),p_priv:JSON.stringify(await Crypt.enc(priv))});
+    if(!ok){bankPriv=null;return ensureBankKey()}bankPriv=kp.privateKey;return true}catch(e){console.warn("bank key",e);return false}}
+async function bankFn(action,extra={}){const r=await fetch(SB_URL+"/functions/v1/bank",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({action,household_id:meta.hh,...extra})});
+  const j=await r.json().catch(()=>({error:"risposta non valida"}));if(!r.ok||j.error)throw new Error(j.error||"errore "+r.status);return j}
+async function unseal(row){const ek=await crypto.subtle.decrypt({name:"RSA-OAEP"},bankPriv,unb64(row.ek));const k=await crypto.subtle.importKey("raw",ek,"AES-GCM",false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(row.iv)},k,unb64(row.data));return JSON.parse(new TextDecoder().decode(pt))}
+async function pullBank(force){if(!Sync.ready())return;if(!force&&Date.now()-bankChecked<60000)return;bankChecked=Date.now();if(!(await ensureBankKey()))return;
+  const{data}=await sb.from("bank_tx").select("id,ek,iv,data,created_at").eq("household_id",meta.hh).order("created_at").limit(200);const L=[];
+  for(const r of data||[]){try{const o=await unseal(r);L.push({id:r.id,txs:(o.txs||[]).filter(t=>t&&isD(t.d)&&t.amt>0)})}catch(e){}}
+  bankPending=L;if(ov.hidden&&!busy)render()}
+const bankCount=()=>bankPending.reduce((n,b)=>n+b.txs.filter(t=>!txDuplicate(t)).length,0);
+async function bankDone(){const ids=bankPending.map(b=>b.id);bankPending=[];if(ids.length)await sb.from("bank_tx").delete().in("id",ids);render()}
+function openBankReview(){const all=bankPending.flatMap(b=>b.txs);if(!all.length){toast("Nessun movimento nuovo");return}
+  const by={};all.forEach(t=>(by[t.iban||""]=by[t.iban||""]||[]).push(t));const groups=Object.entries(by);let i=0;
+  const next=()=>{if(i>=groups.length){bankDone();return}const[iban,txs]=groups[i++];importReview(txs.map(t=>({d:t.d,desc:t.desc,amt:+t.amt,dir:t.dir})),null,iban?[iban]:[],next)};next()}
+async function openBanks(){
+  const S=b=>sheet(`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b>Banche collegate</b><span></span></div>${b}`);
+  if(!Sync.ready()){S(`<div class="warn" style="margin-top:16px">Per collegare le banche accedi e crea (o entra in) una famiglia: i movimenti arrivano cifrati con la chiave di famiglia.</div><button class="pbtn" data-a="fam">Account e famiglia</button>`);return}
+  S(`<p class="ft" style="margin-top:16px">Carico…</p>`);
+  const ok=await ensureBankKey();const{data:links}=await sb.from("bank_links").select("*").eq("household_id",meta.hh).neq("status","pending").order("created_at");
+  const st=l=>l.status==="active"?(l.valid_until?"Consenso valido fino al "+fd(String(l.valid_until).slice(0,10)):"Attivo"):l.status==="expired"?"Consenso scaduto: ricollega":"Errore";
+  S(`${ok?"":`<div class="warn" style="margin-top:16px">Non riesco a preparare la chiave di cifratura. Riprova tra poco.</div>`}
+  <div class="hd">Collegate</div><div class="gl">${(links||[]).map(l=>`<div class="it" style="cursor:default"><span class="ic">${ico("bank")}</span><span class="tx"><div class="t1">${esc(l.aspsp)}</div><div class="t2" style="white-space:normal">${esc((l.accounts||[]).map(a=>[a.name,a.mask].filter(Boolean).join(" ")).join(", ")||"Nessun conto")}<br>${esc(st(l))}${l.last_sync?" · aggiornata il "+esc(fds(String(l.last_sync).slice(0,10))):""}${l.last_error?"<br>"+esc(l.last_error):""}</div></span><button class="minib" data-unlink="${esc(l.id)}" style="background:var(--card2);color:var(--red)">Scollega</button></div>`).join("")||`<div class="fr"><span class="val">Nessuna banca collegata</span></div>`}</div>
+  <button class="pbtn" id="bk_add" ${ok?"":"disabled"}>Collega una banca</button>${(links||[]).some(l=>l.status==="active")?`<button class="pbtn sec" id="bk_sync">Scarica i movimenti adesso</button>`:""}<div class="ft" id="bk_st" style="text-align:center"></div>
+  <p class="ft">Accesso in sola lettura tramite Enable Banking (PSD2): accedi sul sito della tua banca, nessuna password passa dall'app. Ogni mattina arrivano i movimenti nuovi, cifrati: solo i telefoni della famiglia possono leggerli, e vengono cancellati dal server appena li importi. Il consenso dura circa 6 mesi; puoi revocarlo qui o dall'home banking.</p>`);
+  sh.querySelectorAll("[data-unlink]").forEach(b=>confirmDel(b,async()=>{try{await bankFn("remove",{link_id:b.dataset.unlink});toast("Banca scollegata")}catch(e){toast(String(e.message))}},"Conferma"));
+  const add=$("#bk_add");if(add)add.onclick=()=>pickBank();
+  const sy=$("#bk_sync");if(sy)sy.onclick=async()=>{sy.disabled=true;$("#bk_st").textContent="Scarico…";try{const r=await bankFn("sync");await pullBank(true);$("#bk_st").textContent=r.n?`${r.n} movimenti nuovi`:"Nessun movimento nuovo";if(r.errors?.length)$("#bk_st").textContent+=" · "+r.errors[0];if(bankCount()){close();openBankReview()}}catch(e){$("#bk_st").textContent=String(e.message)}sy.disabled=false}}
+async function pickBank(){sheet(`<div class="sh"><button class="tb" data-a="close">Annulla</button><b>Scegli la banca</b><span></span></div><div class="search">${ico("search")}<input id="bq" placeholder="Cerca la tua banca" autocomplete="off"></div><div id="bres"><p class="ft">Carico l'elenco delle banche…</p></div>`);
+  let L=[];try{L=(await bankFn("aspsps")).aspsps||[]}catch(e){$("#bres").innerHTML=`<div class="warn">${esc(String(e.message))}</div><p class="ft">Se il messaggio parla di EB_APP_ID o EB_PRIVATE_KEY, mancano ancora le chiavi di Enable Banking nei segreti di Supabase.</p>`;return}
+  const fav=/(^|\b)(bnl|fineco|isybank|bbva)/i;const draw=()=>{const q=$("#bq").value.trim().toLowerCase();const R=L.filter(a=>!q||a.name.toLowerCase().includes(q)).sort((a,b)=>(fav.test(b.name)-fav.test(a.name))||a.name.localeCompare(b.name)).slice(0,60);
+    $("#bres").innerHTML=R.length?`<div class="gl">${R.map(a=>`<button class="it" data-bank="${esc(a.name)}">${a.logo&&/^https:\/\//.test(a.logo)?`<img src="${esc(a.logo)}" alt="" style="width:32px;height:32px;object-fit:contain;border-radius:8px;flex:0 0 32px;background:#fff">`:`<span class="ic">${ico("bank")}</span>`}<span class="tx"><div class="t1">${esc(a.name)}</div></span>${ico("chev","chev")}</button>`).join("")}</div>`:`<p class="ft">Nessuna banca trovata con questo nome.</p>`;
+    $("#bres").querySelectorAll("[data-bank]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await bankFn("start",{aspsp:b.dataset.bank});sheet(`<div class="sh"><button class="tb" data-a="close">Chiudi</button><b>${esc(b.dataset.bank)}</b><span></span></div><div class="empty" style="margin-top:16px"><div class="ic">${ico("bank")}</div><h2>Accedi alla tua banca</h2><p>Si apre il sito della banca: accedi come fai di solito e conferma l'accesso in sola lettura. Alla fine torna qui e riapri SparagnApp.</p><a class="pbtn" style="text-decoration:none;text-align:center" href="${esc(r.url)}">Vai alla banca</a></div>`)}catch(e){toast(String(e.message));b.disabled=false}})};
+  $("#bq").oninput=draw;draw()}
+
 /* ---------- actions ---------- */
 document.addEventListener("click",ev=>{
   const fl=ev.target.closest("[data-file]");if(fl){ev.preventDefault();openFile(fl.dataset.file);return}
   const cp=ev.target.closest("[data-copy]");if(cp){ev.preventDefault();const v=cp.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast("Copiato"),()=>toast("Copia non riuscita: tieni premuto sul testo"));return}
   const ad=ev.target.closest("[data-add]");if(ad){const[c,i]=ad.dataset.add.split(":");addFromAI(+c,+i);return}
   const el=ev.target.closest("[data-a]");if(!el)return;ev.preventDefault();const[a,x,y]=el.dataset.a.split(":");
-  const A={close,newconto:()=>openConto(),editconto:()=>openConto(x),filtk:()=>{filtK=x||"";render()},import:openImport,rmdemo:()=>{if(!el.dataset.c){el.dataset.c=1;el.textContent="Tocca di nuovo per eliminarli";return}const L=demoIds();L.forEach(id=>del(id));toast(`Eliminate ${L.length} voci di esempio`)},tab:()=>{tab=x;render();window.scrollTo(0,0)},segm:()=>{segM=x;render()},qedit:()=>openQuick("out",x),newexp:()=>openExp(null,{},x),edit:()=>openExp(x),newasset:()=>openAsset(),editasset:()=>openAsset(x),asset:()=>openAssetView(x),newperson:()=>openPerson(),editperson:()=>openPerson(x),newente:()=>openEnte(),editente:()=>openEnte(x),list:()=>openList(x),scan:openScan,gcal:openCal,riep:openRiep,yoy:openYoy,drive:openDrive,fam:openAccount,amort:()=>openAmort(x),catalog:openCatalog,quick:()=>openQuick("out"),quickin:()=>openQuick("in"),inc:()=>openQuick("in",x),addmenu:openAddMenu,vehcreate:()=>vehCreate(x),immcreate:()=>immCreate(x),occ:()=>openOcc(x,y),rem:()=>openRem(x),pay:()=>openPay(x,y),move:()=>openMove(x,y),
+  const A={close,banks:()=>openBanks(),bankreview:()=>openBankReview(),newconto:()=>openConto(),editconto:()=>openConto(x),filtk:()=>{filtK=x||"";render()},import:openImport,rmdemo:()=>{if(!el.dataset.c){el.dataset.c=1;el.textContent="Tocca di nuovo per eliminarli";return}const L=demoIds();L.forEach(id=>del(id));toast(`Eliminate ${L.length} voci di esempio`)},tab:()=>{tab=x;render();window.scrollTo(0,0)},segm:()=>{segM=x;render()},qedit:()=>openQuick("out",x),newexp:()=>openExp(null,{},x),edit:()=>openExp(x),newasset:()=>openAsset(),editasset:()=>openAsset(x),asset:()=>openAssetView(x),newperson:()=>openPerson(),editperson:()=>openPerson(x),newente:()=>openEnte(),editente:()=>openEnte(x),list:()=>openList(x),scan:openScan,gcal:openCal,riep:openRiep,yoy:openYoy,drive:openDrive,fam:openAccount,amort:()=>openAmort(x),catalog:openCatalog,quick:()=>openQuick("out"),quickin:()=>openQuick("in"),inc:()=>openQuick("in",x),addmenu:openAddMenu,vehcreate:()=>vehCreate(x),immcreate:()=>immCreate(x),occ:()=>openOcc(x,y),rem:()=>openRem(x),pay:()=>openPay(x,y),move:()=>openMove(x,y),
     unpay:()=>{const e=items[x];if(!e)return;const p={...(e.pag||{})};delete p[y];put({...e,pag:p});close();toast("Pagamento annullato")},
     filt:()=>{filtP=x||"";render()},filts:()=>{filtS=x||"";render()},seg:()=>{segP=x;render()},demo,ics,
     bak:()=>save("sparagnapp-backup-"+T+".json",JSON.stringify({app:"sparagnapp",v:1,data:T,items:Object.values(items).filter(x=>!x._ro).map(cleanX)},null,1),"application/json"),
@@ -1340,7 +1383,7 @@ function markAllDirty(){Object.values(items).forEach(x=>{if(!x._ro)dirty.add(x.i
 async function afterLogin(){if(!sb||!session)return;
   const pend=(()=>{try{return JSON.parse(localStorage.getItem("sp_join")||"null")}catch(e){return null}})();
   if(pend&&!meta.hh){await joinWith(pend.c,pend.k,pend.p);localStorage.removeItem("sp_join")}
-  if(meta.hh&&Crypt.key){meta.uid=selfId;await saveMeta();await loadRole();await ensureProfile();Sync.run().then(ensureMyPerson);Sync.listen();return}
+  if(meta.hh&&Crypt.key){meta.uid=selfId;await saveMeta();await loadRole();await ensureProfile();Sync.run().then(ensureMyPerson).then(()=>pullBank(true));Sync.listen();return}
   const{data}=await sb.from("members").select("household_id").eq("user_id",selfId).limit(1);if(data&&data.length){meta.pendingHh=data[0].household_id;openAccount();return}ensureMyPerson()}
 async function createFamily(){const raw=crypto.getRandomValues(new Uint8Array(32));await Crypt.importRaw(raw);const kc=JSON.stringify(await Crypt.enc("sparagnapp"));
   const{data,error}=await sb.rpc("create_household",{p_key_check:kc});if(error){toast("Creazione non riuscita: "+error.message);Crypt.key=null;return}
@@ -1516,7 +1559,7 @@ async function boot(){
   else if(localStorage.getItem("sp_join")||!localStorage.getItem("sp_welcomed"))openAccount();
   render();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-  window.addEventListener("online",()=>Sync.kick());document.addEventListener("visibilitychange",()=>{if(!document.hidden)Sync.kick()});
+  window.addEventListener("online",()=>Sync.kick());document.addEventListener("visibilitychange",()=>{if(!document.hidden){Sync.kick();pullBank()}});
 }
 boot();
 }

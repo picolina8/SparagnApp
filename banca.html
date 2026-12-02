@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SparagnApp · Banca</title>
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0b0f17);--card:light-dark(#fff,#141a24);--ink:light-dark(#101828,#e9edf4);--mut:light-dark(#667085,#8d97a8);--sep:light-dark(#e6e8ee,#252e3d)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-height:100vh;display:grid;place-items:center}
+main{max-width:420px;margin:0 20px;background:var(--card);border:1px solid var(--sep);border-radius:20px;padding:28px 24px;text-align:center}
+img{width:72px;height:72px;border-radius:16px}
+h1{font-size:22px;margin:14px 0 6px}
+p{color:var(--mut);margin:0 0 18px}
+a{display:block;background:#0b2d6b;color:#fff;text-decoration:none;border-radius:14px;padding:14px;font-weight:600}
+</style>
+</head>
+<body>
+<main><img src="icons/icon-192.png" alt=""><h1 id="t">Collego la banca…</h1><p id="m">Un momento.</p><a href="./" id="b" hidden>Torna a SparagnApp</a></main>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search),t=document.getElementById("t"),m=document.getElementById("m"),b=document.getElementById("b");
+  history.replaceState(null,"",location.pathname);
+  const done=(h,s)=>{t.textContent=h;m.textContent=s;b.hidden=false};
+  if(q.get("error")){done("Collegamento annullato",q.get("error_description")||"La banca non ha confermato l'accesso. Puoi riprovare dall'app.");return}
+  if(!q.get("code")||!q.get("state")){done("Nessun collegamento in corso","Apri SparagnApp e scegli la banca da collegare.");return}
+  try{
+    const r=await fetch("https://xkciimbhamvvypzhrnom.supabase.co/functions/v1/bank-public",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_oz94hb3K3tt89f8R7sGp3A_R4eD39Ea"},body:JSON.stringify({action:"finish",code:q.get("code"),state:q.get("state")})});
+    const j=await r.json();
+    if(!r.ok||j.error)throw new Error(j.error||"errore");
+    done("Banca collegata",`${j.accounts} ${j.accounts===1?"conto collegato":"conti collegati"}${j.n?`, ${j.n} movimenti pronti`:""}. Torna in SparagnApp per vederli: da domani si aggiornano da soli ogni mattina.`);
+  }catch(e){done("Qualcosa non è andato",String(e.message||e))}
+})();
+</script>
+</body>
+</html>
