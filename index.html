@@ -267,6 +267,7 @@ body{font-size:16px;letter-spacing:-.005em}
 .tabbar .addb svg{width:24px;height:24px;stroke-width:2.2}
 .dot{width:8px;height:8px;flex:0 0 8px;margin:0 12px}
 .sh{background:var(--bg)}
+.gbtn{display:flex;justify-content:center;min-height:46px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -1097,10 +1098,11 @@ function openAccount(){
   if(!sb){S("Account",`<div class="warn">Il servizio di accesso non è raggiungibile. L'app funziona comunque su questo telefono; riprova quando sei online.</div>`);return}
   if(!session){S("Accedi",`<div class="dh"><img src="icons/icon-192.png" alt="" style="width:72px;height:72px;border-radius:16px;margin-bottom:10px"><h2>Benvenuto in SparagnApp</h2><p class="ft" style="margin:6px 0 0">Accedi per condividere le spese con la famiglia. I dati restano sul telefono e viaggiano cifrati.</p></div>
     ${localStorage.getItem("sp_join")?`<div class="warn">Hai aperto un invito: accedi per entrare nella famiglia.</div>`:""}
-    <button class="pbtn" id="ac_g">Continua con Google</button>
+    <div id="ac_gbtn" class="gbtn"></div><button class="link" id="ac_g" style="display:block;margin:10px auto 0">Il pulsante non funziona? Accedi con Google in un'altra pagina</button>
     <div class="hd">Oppure con un link via email</div><div class="gl">${fr("Email",`<input id="ac_e" type="email" autocomplete="email" placeholder="nome@esempio.it">`)}</div><button class="pbtn sec" id="ac_m">Inviami il link di accesso</button><div class="ft" id="ac_st" style="text-align:center"></div>
     <button class="pbtn sec" id="ac_l" style="margin-top:24px;background:none">Continua senza account (solo questo telefono)</button>`);
-    fetch(SB_URL+"/auth/v1/settings",{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{if(!j?.external?.google){const g=$("#ac_g");if(g){g.disabled=true;g.textContent="Accesso con Google in configurazione"}}}).catch(()=>{});
+    fetch(SB_URL+"/auth/v1/settings",{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{if(!j?.external?.google){const g=$("#ac_g"),b=$("#ac_gbtn");if(g)g.hidden=true;if(b)b.innerHTML=`<button class="pbtn" disabled>Accesso con Google in configurazione</button>`}}).catch(()=>{});
+    googleButton($("#ac_gbtn"),$("#ac_st"));
     $("#ac_g").onclick=async()=>{const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:APP_URL}});if(error)$("#ac_st").textContent="Accesso con Google non ancora attivo: usa il link via email."};
     $("#ac_m").onclick=async()=>{const e=$("#ac_e").value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast("Email non valida");return}$("#ac_st").textContent="Invio…";const{error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:APP_URL}});$("#ac_st").textContent=error?"Invio non riuscito: "+error.message:"Fatto: apri il link che ti è arrivato via email da questo telefono."};
     $("#ac_l").onclick=()=>{localStorage.setItem("sp_welcomed","1");close()};return}
@@ -1123,6 +1125,14 @@ function openAccount(){
   $("#ac_sync").onclick=async()=>{await Sync.run();toast(syncState==="err"?"Sincronizzazione non riuscita":"Sincronizzato");openAccount()};
   $("#ac_out").onclick=async()=>{await sb.auth.signOut();toast("Uscito: i dati restano su questo telefono");close()};
 }
+
+/* ---------- Google sign-in inside the app (Google Identity Services) ---------- */
+async function googleButton(box,st){if(!box||!GOOGLE_CLIENT_ID)return;
+  try{await loadScript("https://accounts.google.com/gsi/client");
+    const raw=b64(crypto.getRandomValues(new Uint8Array(24)));const hashed=[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    window.google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,nonce:hashed,ux_mode:"popup",itp_support:true,use_fedcm_for_button:true,callback:async r=>{if(st)st.textContent="Accesso in corso…";const{error}=await sb.auth.signInWithIdToken({provider:"google",token:r.credential,nonce:raw});if(error){if(st)st.textContent="Accesso non riuscito: usa il collegamento qui sotto.";return}close();toast("Accesso effettuato")}});
+    box.innerHTML="";window.google.accounts.id.renderButton(box,{theme:"outline",size:"large",shape:"pill",text:"continue_with",logo_alignment:"center",locale:"it",width:Math.min(360,box.clientWidth||320)})}
+  catch(e){box.innerHTML=`<button class="pbtn" id="ac_g2">Continua con Google</button>`;$("#ac_g2").onclick=()=>$("#ac_g")?.click()}}
 
 /* ---------- files, downloads ---------- */
 async function upload(file){if(!file)return null;const id=uid()+uid();try{await IDB.set("files",id,file);return{id,name:file.name||"documento",type:file.type||"",d:T,local:1}}catch(e){toast("Allegato non salvato");return null}}

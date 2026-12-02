@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SparagnApp · Privacy</title>
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0b0f17);--card:light-dark(#fff,#141a24);--ink:light-dark(#101828,#e9edf4);--mut:light-dark(#667085,#8d97a8);--sep:light-dark(#e6e8ee,#252e3d)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px max(20px,env(safe-area-inset-left)) 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+header img{width:56px;height:56px;border-radius:13px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+h2{font-size:18px;margin:28px 0 6px}
+p,li{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--sep);border-radius:14px;padding:4px 20px 16px}
+small{color:var(--mut)}
+a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<main>
+<header><img src="icons/icon-192.png" alt=""><div><h1>SparagnApp</h1><small>Informativa sulla privacy · aggiornata a dicembre 2026</small></div></header>
+<div class="card">
+<h2>Cos'è</h2>
+<p>SparagnApp è un'app personale per gestire spese, scadenze ed entrate di una famiglia. Non è un servizio commerciale e non contiene pubblicità.</p>
+<h2>Dove sono i dati</h2>
+<ul>
+<li>I dati sono salvati <b>sul telefono</b> di chi usa l'app.</li>
+<li>Per condividerli con la famiglia, ogni voce viene <b>cifrata sul telefono</b> (AES-GCM a 256 bit) prima di essere inviata al servizio di sincronizzazione Supabase, con server nell'Unione Europea. Il server conserva solo dati cifrati e non può leggerli.</li>
+<li>La chiave di cifratura resta ai membri della famiglia e viaggia solo nel link d'invito.</li>
+</ul>
+<h2>Accesso con Google</h2>
+<p>Se scegli di accedere con Google, l'app riceve solo il tuo <b>nome</b>, l'<b>indirizzo email</b> e l'<b>immagine del profilo</b>, usati per identificarti all'interno della tua famiglia. Non vengono usati per altri scopi né condivisi con terzi.</p>
+<h2>Backup su Google Drive</h2>
+<p>Se attivi il backup, l'app salva un file nella <b>cartella privata dell'app</b> sul tuo Google Drive (accessibile solo a SparagnApp, invisibile alle altre app). Il file è cifrato con la chiave di famiglia. L'app non legge né modifica gli altri file del tuo Drive.</p>
+<h2>Documenti e scansioni</h2>
+<p>La lettura di bollette, avvisi e ricevute avviene <b>sul telefono</b>: i documenti non vengono inviati a nessun servizio esterno.</p>
+<h2>Cancellazione</h2>
+<p>Puoi eliminare tutti i dati dall'app (Impostazioni → Elimina tutti i dati), uscire dall'account e revocare l'accesso di SparagnApp dalle impostazioni del tuo account Google.</p>
+<h2>Contatti</h2>
+<p>Per qualsiasi richiesta scrivi al proprietario dell'app tramite il repository <a href="https://github.com/picolina8/SparagnApp">github.com/picolina8/SparagnApp</a>.</p>
+</div>
+<p><small><a href="./">Torna a SparagnApp</a></small></p>
+</main>
+</body>
+</html>
