@@ -1184,23 +1184,26 @@ async function pdfRows(f){const lib=await loadPdf();const doc=await lib.getDocum
 const AMT_RE=/^[+-]?\(?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}\)?-?(?:\s?€|\s?EUR)?$/i;
 const isAmt=s=>AMT_RE.test(String(s).replace(/\s(?=\d)/g,"").trim());
 const DATE_RE=/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/;
-function parseStatementRows(rows){
+function parseStatementRows(rows,loose){
   // 1) intestazioni delle tabelle movimenti (anche ripetute pagina per pagina) e posizione delle colonne
   const hdrInfo=r=>{const low=r.t.toLowerCase();const hasDate=/\bdata\b/.test(low),hasDesc=/descri|operazion|causale|dettagl|movimento/.test(low),hasOut=/\b(dare|uscite|uscita|addebiti|addebito)\b/.test(low),hasIn=/\b(avere|entrate|entrata|accrediti|accredito)\b/.test(low),hasAmt=/\bimporto\b/.test(low);
     if(!(hasDate&&(hasDesc||hasOut||hasIn||hasAmt)&&(hasOut||hasIn||hasAmt)))return null;const h={};
     r.c.forEach(c=>{const l=c.s.toLowerCase(),m=c.x+c.w/2;if(/^(dare|uscit|addebit)/.test(l))h.out=m;if(/^(avere|entrat|accredit)/.test(l))h.in=m;if(/^importo/.test(l))h.amt=m;if(/^saldo/.test(l))h.saldo=m});return h};
   const STOP=/riepilog|scalare|saldi\s+giornalier|numeri\s+(debitor|creditor)|conteggio\s+(degli\s+)?interessi|prospetto|dettaglio\s+competenze|giacenza\s+media|tassi\s+applicati|sintesi|informativa|comunicazion/i;
   const ENDROW=/^\s*(saldo\s+(finale|contabile|disponibile|liquido|al\b)|totale|totali|saldo\s+a\s+vostro)/i;
-  const anyHdr=rows.some(r=>hdrInfo(r));
+  const yc={};rows.forEach(r=>(r.t.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-](\d{4}|\d{2})\b/g)||[]).forEach(m=>{let y=+m.split(/[\/.-]/)[2];if(y<100)y+=2000;yc[y]=(yc[y]||0)+1}));
+  const Y=+(Object.entries(yc).sort((a,b)=>b[1]-a[1])[0]?.[0]||today.getFullYear());
+  const rowDate=r=>{for(const c of r.c.slice(0,3)){const s=c.s.trim();if(DATE_RE.test(s))return s;const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})$/);if(m&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31)return m[1]+"/"+m[2]+"/"+Y}const m=r.t.match(/^\s*(?:\d{1,4}\s+)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/);return m?m[1]:null};
+  const anyHdr=!loose&&rows.some(r=>hdrInfo(r));
   const tx=[];let cur=null,inTab=!anyHdr,H={};
   for(const r of rows){const h=hdrInfo(r);if(h){H={...H,...h};inTab=true;cur=null;continue}
-    if(STOP.test(r.t)&&!/^\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(r.t)){inTab=false;cur=null;continue}
+    if(!loose&&STOP.test(r.t)&&!/^\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(r.t)){inTab=false;cur=null;continue}
     if(!inTab)continue;if(ENDROW.test(r.t)){cur=null;continue}
-    const dm=r.t.match(/^\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/);let amts=r.c.filter(c=>isAmt(c.s));
+    const ds0=rowDate(r);const dm=ds0?[ds0,ds0]:null;let amts=r.c.filter(c=>isAmt(c.s));
     // la colonna saldo non è un movimento
     if(H.saldo!=null)amts=amts.filter(c=>{const m=c.x+c.w/2;const dS=Math.abs(m-H.saldo);const others=[H.out,H.in,H.amt].filter(v=>v!=null).map(v=>Math.abs(m-v));return!others.length||dS>Math.min(...others)});
     if(dm&&amts.length){const d=itDate(dm[1]);if(!d){cur=null;continue}
-      const desc=r.c.filter(c=>!isAmt(c.s)&&!DATE_RE.test(c.s)).map(c=>c.s).join(" ").replace(/\s+/g," ").trim();
+      const desc=r.c.filter(c=>!isAmt(c.s)&&!DATE_RE.test(c.s)&&!/^\d{1,2}[\/.-]\d{1,2}$/.test(c.s.trim())).map(c=>c.s).join(" ").replace(/^\s*\d{1,4}\s+(?=[A-Za-zÀ-ÿ])/,"").replace(/\s+/g," ").trim();
       if((desc.match(/[A-Za-zÀ-ÿ]/g)||[]).length<3||/^saldo\b|^saldo\s|^totale|^riporto/i.test(desc)){cur=null;continue}
       let a=amts[amts.length-1],dir=null;
       if(H.out!=null&&H.in!=null){const best=amts.map(c=>{const m=c.x+c.w/2;return{c,dO:Math.abs(m-H.out),dI:Math.abs(m-H.in)}}).sort((p,q)=>Math.min(p.dO,p.dI)-Math.min(q.dO,q.dI))[0];a=best.c;dir=best.dO<best.dI?"out":"in"}
@@ -1208,7 +1211,7 @@ function parseStatementRows(rows){
       cur={d,desc,amt:itNum(a.s.replace(/[()+\-€\s]|EUR/gi,"")),dir};tx.push(cur)}
     else if(cur&&!dm&&!amts.length&&r.t.length<140&&/[A-Za-zÀ-ÿ]{3}/.test(r.t)&&!/saldo|totale|pagina|estratto|segue|riporto/i.test(r.t))cur.desc=(cur.desc+" "+r.t).trim();
     else if(!dm)cur=null}
-  return finishTx(tx)}
+  const out=finishTx(tx);if(!loose&&out.length<2){const L=parseStatementRows(rows,true);if(L.length>out.length)return L}return out}
 function finishTx(tx){const IN_RE=/accredit|stipendio|emolument|pension|bonifico\s+(?:a\s+(?:vostro|tuo)\s+favore|in\s+entrata|ricevuto|disposto\s+a\s+(?:vostro|tuo)\s+favore)|giroconto\s+da|rimborso|versamento|storno|cedol|dividend|interessi\s+(?:attivi|creditori)/i;
   return tx.filter(t=>t.amt>0&&!/^saldo|saldo\s+(iniziale|finale|contabile|disponibile|precedente)/i.test(t.desc)).map(t=>({...t,dir:t.dir||(IN_RE.test(t.desc)?"in":"out"),desc:t.desc.replace(/\s+/g," ").trim().slice(0,160)}))}
 function parseCSV(text){const lines=String(text).replace(/^﻿/,"").split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return[];
